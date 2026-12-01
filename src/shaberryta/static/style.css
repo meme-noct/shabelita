@@ -1,16 +1,40 @@
 :root {
+  /* 色はすべてここで決める。ダークは下の prefers-color-scheme で上書きする */
+  color-scheme: light dark;
   --bg: #f3f4f6;
   --panel: #ffffff;
   --border: #d9dce1;
   --text: #1f2933;
   --muted: #6b7280;
   --accent: #3b5b7d;
+  --on-accent: #ffffff;
+  --control-bg: #ffffff;
+  --control-hover: #eef1f4;
+  --icon: #b8bec7;
   --error-bg: #fdecec;
   --error-text: #a12626;
   font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
   font-size: 14px;
   color: var(--text);
   background: var(--bg);
+}
+
+/* OS がダークの設定なら暗い配色にする */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16191d;
+    --panel: #1f2328;
+    --border: #343a42;
+    --text: #d8dde3;
+    --muted: #8b939d;
+    --accent: #4a6f96;
+    --on-accent: #ffffff;
+    --control-bg: #262b31;
+    --control-hover: #2f353c;
+    --icon: #4e555e;
+    --error-bg: #3a1f22;
+    --error-text: #f0a6a6;
+  }
 }
 
 * {
@@ -26,19 +50,19 @@ button {
   padding: 4px 12px;
   border: 1px solid var(--border);
   border-radius: 4px;
-  background: #fff;
+  background: var(--control-bg);
   color: var(--text);
   cursor: pointer;
 }
 
 button:hover {
-  background: #eef1f4;
+  background: var(--control-hover);
 }
 
 button[type="submit"] {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 textarea {
@@ -47,6 +71,8 @@ textarea {
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 4px;
+  background: var(--control-bg);
+  color: var(--text);
   resize: vertical;
 }
 
@@ -83,7 +109,7 @@ textarea {
   padding: 4px;
   border: none;
   background: transparent;
-  fill: #b8bec7;
+  fill: var(--icon);
 }
 
 .icon-button:hover {
