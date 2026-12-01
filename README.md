@@ -7,7 +7,7 @@
 
 ## 状態
 
-実装中。通常モードの画面(メモ、情報パネル)、モード切り替え、うちの子モードの立ち絵と会話まで動く。詳しくは [REQUIREMENTS.md](REQUIREMENTS.md) を参照。
+実装中。通常モードの画面(メモ、情報パネル)、モード切り替え、うちの子モードの立ち絵と会話まで動く。設計は [docs/design.md](docs/design.md)、今後の予定は [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) を参照。
 
 ## 動作要件
 
