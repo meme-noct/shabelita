@@ -2,7 +2,6 @@
 .env
 config.toml
 data/
-portraits/
 CLAUDE.local.md
 
 # Python

@@ -1,7 +1,7 @@
 [project]
 name = "shaberryta"
 version = "0.1.0"
-description = "業務ダッシュボードを装い、ボタン一つでうちの子キャラクターと会話できる Web アプリ"
+description = "無機質なダッシュボードを装い、ボタン一つでうちの子キャラクターと会話できる Web アプリ"
 authors = [
     { name = "meme.noct", email = "117571-meme-noct@users.noreply.gitgud.io" }
 ]

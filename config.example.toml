@@ -32,6 +32,8 @@ prompt = """
 """
 # 立ち絵を置くフォルダ(相対パスは起動したフォルダから)。SillyTavern の表情画像と同じ規約で、
 # 直下の neutral.png(なければ neutral.webp)を基本の立ち絵にする。画像がなければ仮の表示になる
+# 既定の portraits にはデフォルトの立ち絵が入っている。差し替えるときは別のフォルダを指定する
+# (例: "waifu")
 portrait_dir = "portraits"
 
 [chat]

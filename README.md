@@ -1,6 +1,6 @@
 # しゃべりーた
 
-普段は無機質な業務ダッシュボード、ボタン一つで美少女うちの子の画面に変わる Web アプリ。
+普段は無機質なダッシュボード、ボタン一つでうちの子の画面に変わる Web アプリ。
 
 - 通常モード: メモと、プラグインで項目を増やせる情報パネル
 - うちの子モード: 立ち絵が現れ、OpenRouter 経由の LLM で会話できる。同じボタンで即座に通常モードへ戻る
@@ -39,7 +39,7 @@ uv run shaberryta
 
 ### Docker で動かす場合の注意
 
-このアプリは認証を持たない。コンテナ内では `SHABERRYTA_HOST=0.0.0.0` で待ち受け、ポートは**ホストの `127.0.0.1` にだけ公開する**こと。
+このアプリは認証を持たない。コンテナ内では `SHABERRYTA_HOST=0.0.0.0` で待ち受け、コンテナのポートは**ホストの `127.0.0.1` にだけ公開する**こと。
 
 ```powershell
 docker run -e SHABERRYTA_HOST=0.0.0.0 -p 127.0.0.1:37283:37283 ...
@@ -48,6 +48,8 @@ docker run -e SHABERRYTA_HOST=0.0.0.0 -p 127.0.0.1:37283:37283 ...
 `-p 37283:37283` のように書くと、同じネットワークの他の端末からも接続できてしまう。
 
 ## うちの子モード
+
+Web UI右上の田マークをクリックすると表示される。
 
 ### 会話
 
@@ -63,12 +65,20 @@ OPENROUTER_API_KEY=sk-or-...
 
 ### 立ち絵
 
-[SillyTavern](https://docs.sillytavern.app/extensions/expression-images/) の表情画像と同じ規約で、`[character] portrait_dir`(既定 `portraits/`)の直下に置く。SillyTavern 用の表情セットはそのまま置ける。
+デフォルトの立ち絵(MOSS-Image-SFTで生成)が `portraits/` に入っている。
+差し替えるときは `portraits/` を書き換えず、別のフォルダに画像を置いて `config.toml` で指定する。
+
+```toml
+[character]
+portrait_dir = "waifu"   # 相対パスは起動したフォルダから
+```
+
+画像は [SillyTavern](https://docs.sillytavern.app/extensions/expression-images/) の表情画像と同じ規約で、指定したフォルダの直下に置く。SillyTavern 用の表情セットはそのまま置ける。
 
 ```text
-portraits/
+waifu/
   neutral.png   ← 基本の立ち絵(PNG がなければ neutral.webp)
-  joy.png       ← 表情の差分(今後対応予定)
+  joy.png       ← 表情の差分(対応は未定)
 ```
 
 - 画像がなければ仮の表示になる
