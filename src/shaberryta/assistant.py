@@ -25,6 +25,25 @@ class Assistant:
     portrait_dir: Path
 
 
+class Assistants:
+    """フォルダ名からアシスタントを引く。過去の会話を、その会話の相手で再開するために使う。"""
+
+    def __init__(self, directory: Path, default_folder: str, default: Assistant) -> None:
+        self.directory = directory
+        # 新しい会話の相手。起動時に読み込んだものを使い続ける
+        self.default_folder = default_folder
+        self.default = default
+
+    def get(self, folder: str) -> Assistant | None:
+        """フォルダがない、または読めなければ None。"""
+        if folder == self.default_folder:
+            return self.default
+        try:
+            return load_assistant(self.directory, folder)
+        except (ConfigError, OSError, UnicodeError):
+            return None
+
+
 def load_assistant(assistants_dir: Path, folder: str) -> Assistant:
     """assistants_dir/folder からアシスタントを読む。読めなければ ConfigError。"""
     if not is_valid_assistant_folder(folder):

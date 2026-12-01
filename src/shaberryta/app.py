@@ -6,10 +6,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from shaberryta.assistant import Assistant
+from shaberryta.assistant import ASSISTANTS_DIR, Assistant, Assistants
 from shaberryta.chat import OpenRouterClient
 from shaberryta.companion_api import create_companion_router
 from shaberryta.config import Config
+from shaberryta.conversation_api import create_conversation_router
+from shaberryta.conversations import (
+    CONVERSATION_DIR_NAME,
+    ConversationStore,
+    ConversationStoreError,
+)
 from shaberryta.memo_api import create_memo_router
 from shaberryta.memos import MEMO_FILE_NAME, MemoStore, MemoStoreError
 from shaberryta.panel import Panel, load_plugins
@@ -20,11 +26,15 @@ STATIC_DIR = Path(__file__).parent / "static"
 
 
 def create_app(
-    config: Config, assistant: Assistant, openrouter: OpenRouterClient | None = None
+    config: Config,
+    assistant: Assistant,
+    openrouter: OpenRouterClient | None = None,
+    assistants_dir: Path = ASSISTANTS_DIR,
 ) -> FastAPI:
     """アプリを組み立てる。openrouter を省くと API キーなしの扱いになる。
 
     assistant は起動時に読み込んだものを渡す(読み込みの失敗を起動前に知らせるため)。
+    assistants_dir は、過去の会話の相手が assistant と違うときの読み込み元。
     """
     # API ドキュメントは外部 CDN を読みに行くため無効にする
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -38,6 +48,12 @@ def create_app(
     async def memo_store_error(request: Request, exc: MemoStoreError) -> JSONResponse:
         return JSONResponse(status_code=500, content={"detail": str(exc)})
 
+    @app.exception_handler(ConversationStoreError)
+    async def conversation_store_error(
+        request: Request, exc: ConversationStoreError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=500, content={"detail": str(exc)})
+
     memo_store = MemoStore(config.storage.data_dir / MEMO_FILE_NAME)
     app.include_router(create_memo_router(memo_store))
 
@@ -47,9 +63,12 @@ def create_app(
     )
     app.include_router(create_panel_router(Panel(plugins)))
 
+    assistants = Assistants(assistants_dir, config.assistant.folder, assistant)
+    conversations = ConversationStore(config.storage.data_dir / CONVERSATION_DIR_NAME)
+    app.include_router(create_conversation_router(conversations, assistants))
     app.include_router(
         create_companion_router(
-            assistant, config.chat, openrouter or OpenRouterClient(api_key=None)
+            assistants, config.chat, openrouter or OpenRouterClient(api_key=None), conversations
         )
     )
 

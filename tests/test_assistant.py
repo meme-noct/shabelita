@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from shaberryta.assistant import load_assistant
+from shaberryta.assistant import Assistant, Assistants, load_assistant
 from shaberryta.config import DEFAULT_ASSISTANT_FOLDER, ConfigError
 from shaberryta.portrait import DEFAULT_EXPRESSION, find_portrait
 
@@ -61,3 +61,20 @@ def test_folder_outside_assistants_is_not_read(tmp_path):
     write_assistant(tmp_path, "outside", 'name = "外"\n')
     with pytest.raises(ConfigError):
         load_assistant(tmp_path / "assistants", "../outside")
+
+
+def test_other_assistant_can_be_looked_up(tmp_path):
+    """過去の会話の相手を、指定中でなくてもフォルダ名から呼び出せる。"""
+    write_assistant(tmp_path, "other", 'name = "別の子"\n')
+    assistants = Assistants(tmp_path, "current", Assistant("今の子", "", tmp_path))
+    assert assistants.get("other").name == "別の子"
+    assert assistants.get("current").name == "今の子"
+
+
+@pytest.mark.parametrize("folder", ["missing", "broken", "..", "../outside"])
+def test_unusable_assistant_is_reported_as_missing(tmp_path, folder):
+    """相手のフォルダがない・壊れている・外を指すときは、アプリを止めず「いない」と扱う。"""
+    write_assistant(tmp_path, "outside", 'name = "外"\n')
+    write_assistant(tmp_path / "assistants", "broken", "name = \n")
+    assistants = Assistants(tmp_path / "assistants", "current", Assistant("今の子", "", tmp_path))
+    assert assistants.get(folder) is None

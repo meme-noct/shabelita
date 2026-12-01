@@ -163,7 +163,7 @@ def test_failed_write_keeps_previous_file(store, path, monkeypatch):
     def broken_replace(src, dst):
         raise OSError("disk full")
 
-    monkeypatch.setattr("shaberryta.memos.os.replace", broken_replace)
+    monkeypatch.setattr("shaberryta.storage.os.replace", broken_replace)
     with pytest.raises(MemoStoreError):
         store.create("書き込めないメモ")
 

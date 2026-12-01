@@ -1,4 +1,5 @@
 // メモの一覧・作成・編集・削除。
+import { api } from "./api.js";
 
 const form = document.getElementById("memo-form");
 const input = document.getElementById("memo-input");
@@ -36,36 +37,6 @@ async function run(action) {
   } catch (error) {
     showError(error.message);
   }
-}
-
-async function api(method, url, body) {
-  let response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  } catch {
-    throw new Error("サーバーに接続できません");
-  }
-  if (!response.ok) {
-    throw new Error(await errorMessage(response));
-  }
-  return response.status === 204 ? null : response.json();
-}
-
-async function errorMessage(response) {
-  try {
-    const data = await response.json();
-    // 入力チェックのエラーは detail が配列になる
-    if (typeof data.detail === "string") return data.detail;
-  } catch {
-    // JSON でない応答はステータスだけ伝える
-  }
-  return response.status === 422
-    ? "入力内容が正しくありません"
-    : `エラーが発生しました(${response.status})`;
 }
 
 function showError(message) {

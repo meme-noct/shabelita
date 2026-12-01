@@ -42,7 +42,7 @@ class ServerConfig:
 
 @dataclass(frozen=True)
 class StorageConfig:
-    # メモなどプログラムが書き込むデータの置き場所
+    # メモや会話など、プログラムが書き込むデータの置き場所
     data_dir: Path = DEFAULT_DATA_DIR
 
 

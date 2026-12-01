@@ -14,7 +14,8 @@
   --error-bg: #fdecec;
   --error-text: #a12626;
   font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-  font-size: 14px;
+  /* 基準はブラウザの文字サイズ設定(既定 16px)に合わせ、他は rem で指定する */
+  font-size: 100%;
   color: var(--text);
   background: var(--bg);
 }
@@ -139,7 +140,7 @@ html[data-mode="companion"] .layout {
 .panel-title {
   margin: 0;
   padding: 10px 14px;
-  font-size: 13px;
+  font-size: 0.9375rem;
   font-weight: 600;
   border-bottom: 1px solid var(--border);
 }
@@ -170,7 +171,7 @@ html[data-mode="companion"] .layout {
 
 .plugin-title {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -228,7 +229,7 @@ html[data-mode="companion"] .layout {
   justify-content: space-between;
   margin-top: 4px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 
 .memo-actions {
@@ -238,7 +239,7 @@ html[data-mode="companion"] .layout {
 
 .memo-actions button {
   padding: 2px 8px;
-  font-size: 12px;
+  font-size: 0.875rem;
 }
 
 /* うちの子モードの表示部分。画面の高さに収め、会話欄の中だけをスクロールさせる */
@@ -321,7 +322,7 @@ html[data-mode="companion"] .layout {
 
 .chat-speaker {
   margin-bottom: 2px;
-  font-size: 12px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 
@@ -363,4 +364,128 @@ html[data-mode="companion"] .layout {
 .chat-form button:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* 会話欄の中身(会話の表示と一覧を入れ替える) */
+.chat-view,
+.history {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-view[hidden] {
+  display: none;
+}
+
+.chat-header,
+.history-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chat-header button,
+.history-header button,
+.history-actions button {
+  padding: 2px 8px;
+  font-size: 0.875rem;
+}
+
+.chat-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.chat-notice {
+  margin: 8px 0 0;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+textarea:disabled {
+  opacity: 0.6;
+}
+
+/* 会話の一覧 */
+.history input {
+  width: 100%;
+  font: inherit;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--control-bg);
+  color: var(--text);
+}
+
+.history-header button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.history-spacer {
+  flex: 1;
+}
+
+.history-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.history-item {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+
+.history-list button.history-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.history-open:hover:enabled {
+  text-decoration: underline;
+}
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* 誰との会話か */
+.history-speaker {
+  margin-right: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+}
+
+.history-actions {
+  display: flex;
+  gap: 6px;
 }

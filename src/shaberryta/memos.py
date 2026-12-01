@@ -5,8 +5,6 @@
 書き込みは一時ファイルに書いてから置き換え、途中で落ちてもファイルが壊れないようにする。
 """
 
-import os
-import tempfile
 import threading
 import uuid
 from collections.abc import Callable
@@ -16,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+from shaberryta.storage import atomic_write, dump_yaml, now_local, to_datetime
 
 MEMO_FILE_NAME = "memos.yaml"
 
@@ -36,32 +36,8 @@ class Memo:
     updated_at: datetime
 
 
-def now_local() -> datetime:
-    """タイムゾーン付きの現在時刻(PC の地域時刻)。"""
-    return datetime.now().astimezone()
-
-
 def new_id() -> str:
     return str(uuid.uuid4())
-
-
-class _Dumper(yaml.SafeDumper):
-    """人が読みやすい形で書く Dumper。
-
-    複数行の文字列はブロック形式(|)にし、同じ値が2回出ても参照記法(&id001 / *id001)を使わない。
-    """
-
-    def ignore_aliases(self, data: Any) -> bool:
-        return True
-
-
-def _represent_str(dumper: yaml.SafeDumper, value: str) -> yaml.ScalarNode:
-    if "\n" in value:
-        return dumper.represent_scalar("tag:yaml.org,2002:str", value, style="|")
-    return dumper.represent_scalar("tag:yaml.org,2002:str", value)
-
-
-_Dumper.add_representer(str, _represent_str)
 
 
 class MemoStore:
@@ -147,26 +123,12 @@ class MemoStore:
 
     def _save(self, memos: list[Memo]) -> None:
         data = {"memos": [_memo_to_dict(m) for m in memos]}
-        text = yaml.dump(data, Dumper=_Dumper, allow_unicode=True, sort_keys=False)
+        text = dump_yaml(data)
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            _atomic_write(self.path, text)
+            atomic_write(self.path, text)
         except OSError as e:
             raise MemoStoreError(f"メモのファイルに書き込めません: {self.path}: {e}") from e
-
-
-def _atomic_write(path: Path, text: str) -> None:
-    """同じフォルダの一時ファイルに書いてから置き換える。"""
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_name, path)
-    except BaseException:
-        Path(tmp_name).unlink(missing_ok=True)
-        raise
 
 
 def _memo_to_dict(memo: Memo) -> dict[str, Any]:
@@ -188,18 +150,6 @@ def _memo_from_dict(item: Any) -> Memo:
     return Memo(
         id=memo_id,
         body=body,
-        created_at=_to_datetime(item["created_at"]),
-        updated_at=_to_datetime(item["updated_at"]),
+        created_at=to_datetime(item["created_at"]),
+        updated_at=to_datetime(item["updated_at"]),
     )
-
-
-def _to_datetime(value: Any) -> datetime:
-    """YAML の日時を、タイムゾーン付きの datetime にそろえる。"""
-    if isinstance(value, str):
-        value = datetime.fromisoformat(value)
-    if not isinstance(value, datetime):
-        raise TypeError(f"日時として読めません: {value!r}")
-    if value.tzinfo is None:
-        # 手で書かれたタイムゾーンなしの日時は PC の地域時刻とみなす
-        value = value.astimezone()
-    return value
