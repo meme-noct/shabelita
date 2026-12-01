@@ -1,15 +1,11 @@
 // 会話の一覧: 検索、開く、タイトル変更、アーカイブ、削除。
 // 会話の内容が通常モードに残らないよう、うちの子の表示部分の中にだけ描く。
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { api } from "./api.js";
+import { api, conversationUrl } from "./api.js";
 import { createStore, formatDateTime, html, useStore } from "./ui.js";
 
 // 一覧とアーカイブの切り替えと検索語は、画面を作り直しても保つ
 const prefs = createStore({ archived: false, query: "" });
-
-function conversationUrl(conversation) {
-  return `/api/conversations/${encodeURIComponent(conversation.id)}`;
-}
 
 export function History({ busy, onBack, onOpen, onChanged, onDeleted }) {
   const { archived, query } = useStore(prefs);
@@ -62,10 +58,10 @@ export function History({ busy, onBack, onOpen, onChanged, onDeleted }) {
       }
     },
     patch: (conversation, change) =>
-      run(async () => onChanged(await api("PATCH", conversationUrl(conversation), change))),
+      run(async () => onChanged(await api("PATCH", conversationUrl(conversation.id), change))),
     remove: (conversation) =>
       run(async () => {
-        await api("DELETE", conversationUrl(conversation));
+        await api("DELETE", conversationUrl(conversation.id));
         onDeleted(conversation.id);
       }),
   };

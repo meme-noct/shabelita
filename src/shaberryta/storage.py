@@ -6,11 +6,20 @@ YAML は人が直接開いて読めるように書き、ファイルは一時フ
 
 import os
 import tempfile
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+
+class StoreError(Exception):
+    """保存したデータを読めない・書けないときの例外の基底。API ではサーバーのエラー(500)にする。"""
+
+
+def new_id() -> str:
+    return str(uuid.uuid4())
 
 
 def now_local() -> datetime:
@@ -52,6 +61,12 @@ _Dumper.add_representer(str, _represent_str)
 def dump_yaml(data: Any) -> str:
     """人が読み書きしやすい YAML の文字列にする。"""
     return yaml.dump(data, Dumper=_Dumper, allow_unicode=True, sort_keys=False)
+
+
+def write_yaml(path: Path, data: Any) -> None:
+    """data を YAML にして path に書く。フォルダがなければ作る。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(path, dump_yaml(data))
 
 
 def atomic_write(path: Path, text: str) -> None:

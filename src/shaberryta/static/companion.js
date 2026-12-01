@@ -4,7 +4,7 @@
 // 再読み込みすると、新しい会話から始まる。
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { api, streamChat } from "./api.js";
+import { api, conversationUrl, streamChat } from "./api.js";
 import { History } from "./history.js";
 import { createStore, html, useStore } from "./ui.js";
 
@@ -88,7 +88,7 @@ async function loadAssistant() {
 async function openConversation(id) {
   if (store.get().sending) return;
   const sequence = ++openSequence;
-  const data = await api("GET", `/api/conversations/${encodeURIComponent(id)}`);
+  const data = await api("GET", conversationUrl(id));
   if (sequence !== openSequence || store.get().sending) return;
   const entries = data.exchanges.flatMap((e) => {
     const failed = e.error !== null;
@@ -155,7 +155,7 @@ async function receiveReply(conversation, text) {
     updateConversation(key, () => ({ id }));
     // 一覧と同じタイトルを表示する(取得できなくても会話は続けられる)
     try {
-      const { title } = await api("GET", `/api/conversations/${encodeURIComponent(id)}`);
+      const { title } = await api("GET", conversationUrl(id));
       updateConversation(key, () => ({ title }));
     } catch {
       // 次に開いたときに表示される

@@ -6,7 +6,6 @@
 """
 
 import threading
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -15,12 +14,12 @@ from typing import Any
 
 import yaml
 
-from shaberryta.storage import atomic_write, dump_yaml, now_local, to_datetime
+from shaberryta.storage import StoreError, new_id, now_local, to_datetime, write_yaml
 
 MEMO_FILE_NAME = "memos.yaml"
 
 
-class MemoStoreError(Exception):
+class MemoStoreError(StoreError):
     """メモのファイルを読めない・書けないときに送出する。"""
 
 
@@ -34,10 +33,6 @@ class Memo:
     body: str
     created_at: datetime
     updated_at: datetime
-
-
-def new_id() -> str:
-    return str(uuid.uuid4())
 
 
 class MemoStore:
@@ -122,12 +117,9 @@ class MemoStore:
             raise MemoStoreError(f"メモのファイルに不正な項目があります: {self.path}: {e}") from e
 
     def _save(self, memos: list[Memo]) -> None:
-        data = {"memos": [_memo_to_dict(m) for m in memos]}
-        text = dump_yaml(data)
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            atomic_write(self.path, text)
-        except OSError as e:
+            write_yaml(self.path, {"memos": [_memo_to_dict(m) for m in memos]})
+        except (OSError, UnicodeError) as e:
             raise MemoStoreError(f"メモのファイルに書き込めません: {self.path}: {e}") from e
 
 

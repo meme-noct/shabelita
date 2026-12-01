@@ -3,7 +3,7 @@
 import pytest
 import yaml
 
-from shaberryta.storage import atomic_write, dump_yaml
+from shaberryta.storage import atomic_write, dump_yaml, write_yaml
 
 
 def test_yaml_is_human_readable():
@@ -36,3 +36,10 @@ def test_interrupted_write_keeps_previous_file(tmp_path, monkeypatch):
 
     assert path.read_text(encoding="utf-8") == "前の内容"
     assert list(tmp_path.iterdir()) == [path]
+
+
+def test_write_yaml_creates_missing_folder(tmp_path):
+    """保存先のフォルダがまだなくても、作って書き込める(初回起動で data/ がない場合)。"""
+    path = tmp_path / "data" / "sub" / "data.yaml"
+    write_yaml(path, {"body": "メモ"})
+    assert yaml.safe_load(path.read_text(encoding="utf-8")) == {"body": "メモ"}

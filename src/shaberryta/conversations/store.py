@@ -6,7 +6,6 @@
 
 import re
 import threading
-import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -15,7 +14,7 @@ from typing import Any
 
 import yaml
 
-from shaberryta.storage import atomic_write, dump_yaml, to_datetime
+from shaberryta.storage import StoreError, new_id, to_datetime, write_yaml
 
 CONVERSATION_DIR_NAME = "chats"
 # ID はファイル名になるので、保存先の外を指せない形(UUID)に限る
@@ -25,7 +24,7 @@ _ID_RE = re.compile(ID_PATTERN)
 AUTO_TITLE_LENGTH = 30
 
 
-class ConversationStoreError(Exception):
+class ConversationStoreError(StoreError):
     """会話のファイルを読めない・書けないときに送出する。"""
 
 
@@ -81,10 +80,6 @@ class Conversation:
             texts += [e.user, e.reply]
         haystack = "\n".join(texts).casefold()
         return all(word in haystack for word in query.casefold().split())
-
-
-def new_id() -> str:
-    return str(uuid.uuid4())
 
 
 class ConversationStore:
@@ -192,8 +187,7 @@ class ConversationStore:
     def _save(self, conversation: Conversation) -> None:
         path = self._path(conversation.id)
         try:
-            self.directory.mkdir(parents=True, exist_ok=True)
-            atomic_write(path, dump_yaml(_conversation_to_dict(conversation)))
+            write_yaml(path, _conversation_to_dict(conversation))
         except (OSError, UnicodeError) as e:
             raise ConversationStoreError(f"会話のファイルに書き込めません: {path}: {e}") from e
 

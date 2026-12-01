@@ -11,16 +11,13 @@ from shaberryta.companion.assistant import ASSISTANTS_DIR, Assistant, Assistants
 from shaberryta.companion.chat import OpenRouterClient
 from shaberryta.config import Config
 from shaberryta.conversations.api import create_conversation_router
-from shaberryta.conversations.store import (
-    CONVERSATION_DIR_NAME,
-    ConversationStore,
-    ConversationStoreError,
-)
+from shaberryta.conversations.store import CONVERSATION_DIR_NAME, ConversationStore
 from shaberryta.memos.api import create_memo_router
-from shaberryta.memos.store import MEMO_FILE_NAME, MemoStore, MemoStoreError
+from shaberryta.memos.store import MEMO_FILE_NAME, MemoStore
 from shaberryta.panel.api import create_panel_router
 from shaberryta.panel.core import Panel, load_plugins
 from shaberryta.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
+from shaberryta.storage import StoreError
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -44,14 +41,9 @@ def create_app(
         allowed_hosts=(*DEFAULT_ALLOWED_HOSTS, *config.server.allowed_hosts),
     )
 
-    @app.exception_handler(MemoStoreError)
-    async def memo_store_error(request: Request, exc: MemoStoreError) -> JSONResponse:
-        return JSONResponse(status_code=500, content={"detail": str(exc)})
-
-    @app.exception_handler(ConversationStoreError)
-    async def conversation_store_error(
-        request: Request, exc: ConversationStoreError
-    ) -> JSONResponse:
+    # 保存先の不具合は、理由を画面に出せるよう detail に入れて返す
+    @app.exception_handler(StoreError)
+    async def store_error(request: Request, exc: StoreError) -> JSONResponse:
         return JSONResponse(status_code=500, content={"detail": str(exc)})
 
     memo_store = MemoStore(config.storage.data_dir / MEMO_FILE_NAME)
