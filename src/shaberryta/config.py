@@ -13,12 +13,21 @@ DEFAULT_CONFIG_PATH = Path("config.toml")
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_PLUGIN_DIR = Path("plugins")
 DEFAULT_PANEL_PLUGINS = ("pc_status",)
+DEFAULT_PORTRAIT_DIR = Path("portraits")
+DEFAULT_CHARACTER_NAME = "アシスタント"
+DEFAULT_CHARACTER_PROMPT = (
+    "あなたはユーザーの相棒のキャラクターです。親しみやすい口調で、短めに返事をしてください。"
+)
+# OpenRouter のモデル ID。既定は OpenRouter がモデルを自動で選ぶもの
+DEFAULT_CHAT_MODEL = "openrouter/auto"
+DEFAULT_CHAT_MAX_TURNS = 10
 DEFAULT_LISTEN_HOST = "127.0.0.1"
 DEFAULT_LISTEN_PORT = 37283
 
 ENV_LISTEN_HOST = "SHABERRYTA_HOST"
 ENV_LISTEN_PORT = "SHABERRYTA_PORT"
 ENV_CONFIG_PATH = "SHABERRYTA_CONFIG"
+ENV_OPENROUTER_API_KEY = "OPENROUTER_API_KEY"
 
 
 class ConfigError(Exception):
@@ -48,10 +57,29 @@ class PanelConfig:
 
 
 @dataclass(frozen=True)
+class CharacterConfig:
+    name: str = DEFAULT_CHARACTER_NAME
+    # 口調や性格の指示。会話のたびに LLM へシステムプロンプトとして送る
+    prompt: str = DEFAULT_CHARACTER_PROMPT
+    # 立ち絵(<表情名>.png / .webp)を置くフォルダ
+    portrait_dir: Path = DEFAULT_PORTRAIT_DIR
+
+
+@dataclass(frozen=True)
+class ChatConfig:
+    # OpenRouter のモデル ID
+    model: str = DEFAULT_CHAT_MODEL
+    # 今回の発言に加えて LLM へ送る、直前の往復数
+    max_turns: int = DEFAULT_CHAT_MAX_TURNS
+
+
+@dataclass(frozen=True)
 class Config:
     server: ServerConfig = field(default_factory=ServerConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)
     panel: PanelConfig = field(default_factory=PanelConfig)
+    character: CharacterConfig = field(default_factory=CharacterConfig)
+    chat: ChatConfig = field(default_factory=ChatConfig)
 
 
 @dataclass(frozen=True)
@@ -61,6 +89,8 @@ class RuntimeSettings:
     listen_host: str
     listen_port: int
     config_path: Path
+    # 未設定なら None。会話のときに会話欄でエラーとして知らせる
+    openrouter_api_key: str | None
 
 
 def parse_config(text: str) -> Config:
@@ -93,6 +123,26 @@ def parse_config(text: str) -> Config:
         if not isinstance(settings, dict):
             raise ConfigError(f"[plugins.{name}] はテーブルで指定してください")
 
+    character = _table(data, "character")
+    name = character.get("name", DEFAULT_CHARACTER_NAME)
+    if not isinstance(name, str) or not name:
+        raise ConfigError("character.name は空でない文字列で指定してください")
+    prompt = character.get("prompt", DEFAULT_CHARACTER_PROMPT)
+    if not isinstance(prompt, str):
+        raise ConfigError("character.prompt は文字列で指定してください")
+    portrait_dir = character.get("portrait_dir", str(DEFAULT_PORTRAIT_DIR))
+    if not isinstance(portrait_dir, str) or not portrait_dir:
+        raise ConfigError("character.portrait_dir は空でない文字列で指定してください")
+
+    chat = _table(data, "chat")
+    model = chat.get("model", DEFAULT_CHAT_MODEL)
+    if not isinstance(model, str) or not model:
+        raise ConfigError("chat.model は空でない文字列で指定してください")
+    max_turns = chat.get("max_turns", DEFAULT_CHAT_MAX_TURNS)
+    # TOML の true / false は Python では int の一種なので先に除く
+    if isinstance(max_turns, bool) or not isinstance(max_turns, int) or max_turns < 0:
+        raise ConfigError("chat.max_turns は 0 以上の整数で指定してください")
+
     return Config(
         server=ServerConfig(allowed_hosts=tuple(allowed_hosts)),
         storage=StorageConfig(data_dir=Path(data_dir)),
@@ -101,6 +151,8 @@ def parse_config(text: str) -> Config:
             plugin_dir=Path(plugin_dir),
             plugin_settings=plugin_settings,
         ),
+        character=CharacterConfig(name=name, prompt=prompt, portrait_dir=Path(portrait_dir)),
+        chat=ChatConfig(model=model, max_turns=max_turns),
     )
 
 
@@ -132,4 +184,5 @@ def load_runtime_settings(env: Mapping[str, str]) -> RuntimeSettings:
         listen_host=env.get(ENV_LISTEN_HOST, DEFAULT_LISTEN_HOST),
         listen_port=port,
         config_path=Path(env.get(ENV_CONFIG_PATH, str(DEFAULT_CONFIG_PATH))),
+        openrouter_api_key=env.get(ENV_OPENROUTER_API_KEY) or None,
     )

@@ -22,3 +22,21 @@ plugin_dir = "plugins"
 interval = 5
 # 使用状況を表示するディスク(省略すると起動したフォルダのドライブ)
 # 例: disks = ['C:\', 'D:\'](Windows のパスは '' で囲むと \ を重ねずに書ける)
+
+[character]
+# キャラクターの名前(会話欄と、立ち絵がないときの仮表示に出す)
+name = "アシスタント"
+# 口調や性格の指示。会話のたびに LLM へシステムプロンプトとして送る(仮の内容)
+prompt = """
+あなたはユーザーの相棒のキャラクターです。親しみやすい口調で、短めに返事をしてください。
+"""
+# 立ち絵を置くフォルダ(相対パスは起動したフォルダから)。SillyTavern の表情画像と同じ規約で、
+# 直下の neutral.png(なければ neutral.webp)を基本の立ち絵にする。画像がなければ仮の表示になる
+portrait_dir = "portraits"
+
+[chat]
+# OpenRouter のモデル ID(https://openrouter.ai/models で確認する)。
+# openrouter/auto は OpenRouter がモデルを自動で選ぶ(仮の値)
+model = "openrouter/auto"
+# 今回の発言に加えて LLM へ送る、直前の往復数。0 なら今回の発言だけを送る
+max_turns = 10

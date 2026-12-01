@@ -5,11 +5,14 @@ from pathlib import Path
 import pytest
 
 from shaberryta.config import (
+    DEFAULT_CHAT_MAX_TURNS,
+    DEFAULT_CHAT_MODEL,
     DEFAULT_CONFIG_PATH,
     DEFAULT_LISTEN_HOST,
     DEFAULT_LISTEN_PORT,
     DEFAULT_PANEL_PLUGINS,
     DEFAULT_PLUGIN_DIR,
+    DEFAULT_PORTRAIT_DIR,
     Config,
     ConfigError,
     load_config,
@@ -26,6 +29,10 @@ def test_example_config_is_valid():
     assert config.storage == Config().storage
     assert config.panel.plugins == DEFAULT_PANEL_PLUGINS
     assert config.panel.plugin_dir == DEFAULT_PLUGIN_DIR
+    assert config.character.portrait_dir == DEFAULT_PORTRAIT_DIR
+    assert config.character.prompt.strip()
+    assert config.chat.model == DEFAULT_CHAT_MODEL
+    assert config.chat.max_turns == DEFAULT_CHAT_MAX_TURNS
 
 
 def test_allowed_hosts_are_read():
@@ -49,6 +56,23 @@ def test_panel_settings_are_read():
     assert config.panel.plugins == ("weather", "pc_status")
     assert config.panel.plugin_dir == Path("my-plugins")
     assert config.panel.plugin_settings == {"weather": {"interval": 600, "city": "Tokyo"}}
+
+
+def test_character_settings_are_read():
+    """キャラクターの名前・口調の指示・立ち絵の置き場所を設定で変えられる。"""
+    config = parse_config(
+        '[character]\nname = "テスト子"\nprompt = "語尾は「です」"\nportrait_dir = "my-portraits"\n'
+    )
+    assert config.character.name == "テスト子"
+    assert config.character.prompt == "語尾は「です」"
+    assert config.character.portrait_dir == Path("my-portraits")
+
+
+def test_chat_settings_are_read():
+    """会話に使うモデルと、LLM へ送る往復数を設定で変えられる。"""
+    config = parse_config('[chat]\nmodel = "dummy/model"\nmax_turns = 0\n')
+    assert config.chat.model == "dummy/model"
+    assert config.chat.max_turns == 0
 
 
 def test_panel_can_be_emptied():
@@ -75,6 +99,14 @@ def test_empty_config_uses_defaults():
         "[plugins]\npc_status = 1\n",
         '[server]\nallowed_hosts = "my-pc.local"\n',
         "[server]\nallowed_hosts = [1]\n",
+        "character = 1\n",
+        '[character]\nname = ""\n',
+        "[character]\nprompt = 1\n",
+        '[character]\nportrait_dir = ""\n',
+        '[chat]\nmodel = ""\n',
+        "[chat]\nmax_turns = -1\n",
+        "[chat]\nmax_turns = 1.5\n",
+        "[chat]\nmax_turns = true\n",
     ],
 )
 def test_invalid_config_is_rejected(text):
@@ -94,6 +126,7 @@ def test_runtime_defaults_listen_only_on_loopback():
     assert settings.listen_host == DEFAULT_LISTEN_HOST == "127.0.0.1"
     assert settings.listen_port == DEFAULT_LISTEN_PORT
     assert settings.config_path == DEFAULT_CONFIG_PATH
+    assert settings.openrouter_api_key is None
 
 
 def test_runtime_settings_from_env():
@@ -104,6 +137,18 @@ def test_runtime_settings_from_env():
     assert settings.listen_host == "0.0.0.0"
     assert settings.listen_port == 9000
     assert settings.config_path == Path("a.toml")
+
+
+def test_api_key_from_env():
+    """OpenRouter の API キーは設定ファイルではなく環境変数(.env)から読む。"""
+    assert load_runtime_settings({"OPENROUTER_API_KEY": "dummy-key"}).openrouter_api_key == (
+        "dummy-key"
+    )
+
+
+def test_empty_api_key_is_treated_as_missing():
+    """.env に空のまま書いたキーは、未設定として扱う。"""
+    assert load_runtime_settings({"OPENROUTER_API_KEY": ""}).openrouter_api_key is None
 
 
 @pytest.mark.parametrize("port", ["abc", "0", "65536"])

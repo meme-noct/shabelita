@@ -6,6 +6,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from shaberryta.chat import OpenRouterClient
+from shaberryta.companion_api import create_companion_router
 from shaberryta.config import Config
 from shaberryta.memo_api import create_memo_router
 from shaberryta.memos import MEMO_FILE_NAME, MemoStore, MemoStoreError
@@ -16,7 +18,8 @@ from shaberryta.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
 STATIC_DIR = Path(__file__).parent / "static"
 
 
-def create_app(config: Config) -> FastAPI:
+def create_app(config: Config, openrouter: OpenRouterClient | None = None) -> FastAPI:
+    """アプリを組み立てる。openrouter を省くと API キーなしの扱いになる。"""
     # API ドキュメントは外部 CDN を読みに行くため無効にする
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -37,6 +40,12 @@ def create_app(config: Config) -> FastAPI:
         config.panel.plugins, config.panel.plugin_dir, config.panel.plugin_settings
     )
     app.include_router(create_panel_router(Panel(plugins)))
+
+    app.include_router(
+        create_companion_router(
+            config.character, config.chat, openrouter or OpenRouterClient(api_key=None)
+        )
+    )
 
     # API のルートはこれより前に登録する(静的ファイルは "/" 以下をすべて受けるため)
     app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")

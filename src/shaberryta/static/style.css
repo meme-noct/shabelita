@@ -241,24 +241,126 @@ html[data-mode="companion"] .layout {
   font-size: 12px;
 }
 
-/* うちの子モードの表示部分(中身は今後の段階で作る) */
+/* うちの子モードの表示部分。画面の高さに収め、会話欄の中だけをスクロールさせる */
 .companion {
+  position: sticky;
+  top: 16px;
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 44px - 32px);
+  height: calc(100vh - 44px - 32px);
+  min-height: 480px;
 }
 
 .companion-figure {
-  flex: 1;
+  flex: 1 1 55%;
+  min-height: 0;
   display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px 0;
+  overflow: hidden;
+}
+
+.portrait {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+/* 立ち絵がないときの仮表示 */
+.portrait-placeholder {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 240px;
+  height: 100%;
   color: var(--muted);
 }
 
+.portrait-placeholder svg {
+  height: 60%;
+  max-height: 240px;
+  fill: var(--border);
+}
+
+.portrait-name {
+  margin: 8px 0 0;
+}
+
 .companion-chat {
+  flex: 1 1 45%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border-top: 1px solid var(--border);
   padding: 12px 14px;
-  min-height: 160px;
+}
+
+.chat-log {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.chat-entry {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 10px;
+}
+
+.chat-user {
+  align-items: flex-end;
+}
+
+.chat-assistant {
+  align-items: flex-start;
+}
+
+.chat-speaker {
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.chat-bubble {
+  max-width: 85%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--control-hover);
+}
+
+.chat-user .chat-bubble {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* 失敗して LLM へ送らなくなった往復 */
+.chat-failed .chat-bubble {
+  opacity: 0.6;
+}
+
+.chat-entry .error {
+  max-width: 85%;
+  margin: 4px 0 0;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chat-form textarea {
+  flex: 1;
+  resize: none;
+}
+
+.chat-form button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }

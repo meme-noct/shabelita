@@ -49,7 +49,7 @@ def test_api_docs_are_disabled(config):
 
 
 @pytest.mark.parametrize(
-    "path", ["/favicon.svg", "/style.css", "/app.js", "/memos.js", "/panel.js"]
+    "path", ["/favicon.svg", "/style.css", "/app.js", "/memos.js", "/panel.js", "/companion.js"]
 )
 def test_screen_assets_are_served(config, path):
     """画面に必要なファイルが配信される。"""

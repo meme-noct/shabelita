@@ -7,7 +7,7 @@
 
 ## 状態
 
-実装中。通常モードの画面(メモ、情報パネル)とモード切り替えまで動く。詳しくは [REQUIREMENTS.md](REQUIREMENTS.md) を参照。
+実装中。通常モードの画面(メモ、情報パネル)、モード切り替え、うちの子モードの立ち絵と会話まで動く。詳しくは [REQUIREMENTS.md](REQUIREMENTS.md) を参照。
 
 ## 動作要件
 
@@ -35,6 +35,7 @@ uv run shaberryta
 | `SHABERRYTA_HOST` | 待ち受けアドレス | `127.0.0.1` |
 | `SHABERRYTA_PORT` | 待ち受けポート | `37283` |
 | `SHABERRYTA_CONFIG` | 設定ファイルの場所 | `config.toml` |
+| `OPENROUTER_API_KEY` | OpenRouter の API キー(会話に使う。`.env` に書く) | なし |
 
 ### Docker で動かす場合の注意
 
@@ -45,6 +46,33 @@ docker run -e SHABERRYTA_HOST=0.0.0.0 -p 127.0.0.1:37283:37283 ...
 ```
 
 `-p 37283:37283` のように書くと、同じネットワークの他の端末からも接続できてしまう。
+
+## うちの子モード
+
+### 会話
+
+`.env` に OpenRouter の API キーを書き、`config.toml` の `[chat]` でモデルを、`[character]` で名前と口調の指示を設定する。
+
+```dotenv
+OPENROUTER_API_KEY=sk-or-...
+```
+
+- 会話履歴はページを開いている間だけ保持する。再読み込みすると消える
+- LLM には、今回の発言に加えて直前の `max_turns` 往復だけを送る
+- API の失敗やクレジット切れは会話欄に表示される。失敗した往復は次から LLM へ送らない
+
+### 立ち絵
+
+[SillyTavern](https://docs.sillytavern.app/extensions/expression-images/) の表情画像と同じ規約で、`[character] portrait_dir`(既定 `portraits/`)の直下に置く。SillyTavern 用の表情セットはそのまま置ける。
+
+```text
+portraits/
+  neutral.png   ← 基本の立ち絵(PNG がなければ neutral.webp)
+  joy.png       ← 表情の差分(今後対応予定)
+```
+
+- 画像がなければ仮の表示になる
+- 差し替えた画像は、次にうちの子モードへ切り替えたときに反映される
 
 ## 情報パネルのプラグイン
 
