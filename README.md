@@ -7,7 +7,7 @@
 
 ## 状態
 
-実装中。通常モードの画面とメモ、モード切り替えまで動く。詳しくは [REQUIREMENTS.md](REQUIREMENTS.md) を参照。
+実装中。通常モードの画面(メモ、情報パネル)とモード切り替えまで動く。詳しくは [REQUIREMENTS.md](REQUIREMENTS.md) を参照。
 
 ## 動作要件
 
@@ -45,6 +45,29 @@ docker run -e SHABERRYTA_HOST=0.0.0.0 -p 127.0.0.1:37283:37283 ...
 ```
 
 `-p 37283:37283` のように書くと、同じネットワークの他の端末からも接続できてしまう。
+
+## 情報パネルのプラグイン
+
+組み込みのプラグインは `pc_status`(CPU・メモリ・ディスクの使用状況)。
+
+自作するときは、`plugins/<名前>.py` に `collect` 関数を書き、`config.toml` の `[panel] plugins` にモジュール名を足して再起動する。組み込みと同じ名前だった場合は追加モジュールが優先される。
+
+```python
+from shaberryta.panel import Item
+
+TITLE = "あいさつ"       # 表示名(省略するとプラグイン名)
+DEFAULT_INTERVAL = 60   # 更新間隔の秒数(省略すると 60)
+
+
+def collect(options):
+    # options には [plugins.<名前>] の設定(interval と title を除く)が入る
+    return [Item("挨拶", options.get("greeting", "こんにちは"))]
+```
+
+- 1つのプラグインが複数の `Item` を返せる
+- 通信を伴う処理は `async def collect(options)` でもよい
+- 例外を出したり 10 秒以内に返らなかったりすると、そのプラグインの欄にエラーが出る。他の項目は動き続ける
+- 結果は更新間隔のあいだ使い回されるので、タブを複数開いても呼び出し回数は増えない
 
 ## 開発
 

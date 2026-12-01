@@ -161,6 +161,43 @@ html[data-mode="companion"] .layout {
   white-space: pre-wrap;
 }
 
+/* 情報パネル */
+.plugin + .plugin {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.plugin-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.plugin-body .error,
+.plugin-body p {
+  margin: 0;
+}
+
+.plugin-items {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.plugin-items dt {
+  color: var(--muted);
+}
+
+.plugin-items dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 /* メモ */
 .form-actions {
   display: flex;

@@ -9,3 +9,16 @@ allowed_hosts = []
 [storage]
 # メモなどプログラムが書き込むデータの置き場所(相対パスは起動したフォルダから)
 data_dir = "data"
+
+[panel]
+# 情報パネルに表示するプラグイン(表示順)。組み込みは pc_status
+plugins = ["pc_status"]
+# 自作プラグイン(<名前>.py)を置くフォルダ。組み込みと同じ名前なら自作のほうを使う
+plugin_dir = "plugins"
+
+# プラグインごとの設定は [plugins.<名前>] に書く。
+# interval(更新間隔の秒数)と title(表示名)はどのプラグインでも使える。それ以外はプラグインに渡す
+[plugins.pc_status]
+interval = 5
+# 使用状況を表示するディスク(省略すると起動したフォルダのドライブ)
+# 例: disks = ['C:\', 'D:\'](Windows のパスは '' で囲むと \ を重ねずに書ける)

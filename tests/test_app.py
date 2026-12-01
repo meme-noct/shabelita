@@ -7,13 +7,16 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import STATIC_DIR, create_app
-from shaberryta.config import Config, ServerConfig, StorageConfig
+from shaberryta.config import Config, PanelConfig, ServerConfig, StorageConfig
 
 
 @pytest.fixture
 def config(tmp_path):
-    # 実際の data フォルダに触れないよう、保存先を一時フォルダにする
-    return Config(storage=StorageConfig(data_dir=tmp_path))
+    # 実際の data / plugins フォルダに触れないよう、一時フォルダを使う
+    return Config(
+        storage=StorageConfig(data_dir=tmp_path / "data"),
+        panel=PanelConfig(plugin_dir=tmp_path / "plugins"),
+    )
 
 
 def test_index_is_served(config):
@@ -45,7 +48,9 @@ def test_api_docs_are_disabled(config):
     assert client.get("/openapi.json").status_code == 404
 
 
-@pytest.mark.parametrize("path", ["/favicon.svg", "/style.css", "/app.js", "/memos.js"])
+@pytest.mark.parametrize(
+    "path", ["/favicon.svg", "/style.css", "/app.js", "/memos.js", "/panel.js"]
+)
 def test_screen_assets_are_served(config, path):
     """画面に必要なファイルが配信される。"""
     client = TestClient(create_app(config), base_url="http://localhost")
@@ -67,3 +72,9 @@ def test_screen_does_not_load_external_resources():
     for path in STATIC_DIR.rglob("*"):
         if path.is_file():
             assert not external.search(path.read_text(encoding="utf-8")), path.name
+
+
+def test_builtin_pc_status_is_enabled_by_default(config):
+    """設定を書かなくても、情報パネルに PC の状態が表示される。"""
+    client = TestClient(create_app(config), base_url="http://localhost")
+    assert [p["name"] for p in client.get("/api/panel").json()] == ["pc_status"]

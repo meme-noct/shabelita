@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.config import Config, StorageConfig
+from shaberryta.config import Config, PanelConfig, StorageConfig
 
 
 @pytest.fixture
@@ -12,10 +12,14 @@ def data_dir(tmp_path):
     return tmp_path / "data"
 
 
+def make_config(data_dir):
+    # プラグインは読み込まず、実際の plugins フォルダに左右されないようにする
+    return Config(storage=StorageConfig(data_dir=data_dir), panel=PanelConfig(plugins=()))
+
+
 @pytest.fixture
 def client(data_dir):
-    app = create_app(Config(storage=StorageConfig(data_dir=data_dir)))
-    return TestClient(app, base_url="http://localhost")
+    return TestClient(create_app(make_config(data_dir)), base_url="http://localhost")
 
 
 def test_memo_lifecycle(client):
@@ -40,9 +44,7 @@ def test_memo_lifecycle(client):
 def test_memos_survive_app_restart(client, data_dir):
     """作ったメモは、アプリを作り直しても API から読める。"""
     memo = client.post("/api/memos", json={"body": "残るメモ"}).json()
-    restarted = TestClient(
-        create_app(Config(storage=StorageConfig(data_dir=data_dir))), base_url="http://localhost"
-    )
+    restarted = TestClient(create_app(make_config(data_dir)), base_url="http://localhost")
     assert restarted.get("/api/memos").json() == [memo]
 
 

@@ -7,9 +7,12 @@ import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 DEFAULT_CONFIG_PATH = Path("config.toml")
 DEFAULT_DATA_DIR = Path("data")
+DEFAULT_PLUGIN_DIR = Path("plugins")
+DEFAULT_PANEL_PLUGINS = ("pc_status",)
 DEFAULT_LISTEN_HOST = "127.0.0.1"
 DEFAULT_LISTEN_PORT = 37283
 
@@ -35,9 +38,20 @@ class StorageConfig:
 
 
 @dataclass(frozen=True)
+class PanelConfig:
+    # 情報パネルに表示するプラグインの名前(表示順)
+    plugins: tuple[str, ...] = DEFAULT_PANEL_PLUGINS
+    # 自作プラグインを置くフォルダ
+    plugin_dir: Path = DEFAULT_PLUGIN_DIR
+    # プラグインごとの設定([plugins.<名前>] の中身)
+    plugin_settings: dict[str, dict[str, Any]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
 class Config:
     server: ServerConfig = field(default_factory=ServerConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)
+    panel: PanelConfig = field(default_factory=PanelConfig)
 
 
 @dataclass(frozen=True)
@@ -66,9 +80,27 @@ def parse_config(text: str) -> Config:
     if not isinstance(data_dir, str) or not data_dir:
         raise ConfigError("storage.data_dir は空でない文字列で指定してください")
 
+    panel = _table(data, "panel")
+    plugins = panel.get("plugins", list(DEFAULT_PANEL_PLUGINS))
+    if not isinstance(plugins, list) or not all(isinstance(p, str) for p in plugins):
+        raise ConfigError("panel.plugins は文字列の配列で指定してください")
+    plugin_dir = panel.get("plugin_dir", str(DEFAULT_PLUGIN_DIR))
+    if not isinstance(plugin_dir, str) or not plugin_dir:
+        raise ConfigError("panel.plugin_dir は空でない文字列で指定してください")
+
+    plugin_settings = _table(data, "plugins")
+    for name, settings in plugin_settings.items():
+        if not isinstance(settings, dict):
+            raise ConfigError(f"[plugins.{name}] はテーブルで指定してください")
+
     return Config(
         server=ServerConfig(allowed_hosts=tuple(allowed_hosts)),
         storage=StorageConfig(data_dir=Path(data_dir)),
+        panel=PanelConfig(
+            plugins=tuple(plugins),
+            plugin_dir=Path(plugin_dir),
+            plugin_settings=plugin_settings,
+        ),
     )
 
 

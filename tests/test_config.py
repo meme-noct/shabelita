@@ -8,6 +8,8 @@ from shaberryta.config import (
     DEFAULT_CONFIG_PATH,
     DEFAULT_LISTEN_HOST,
     DEFAULT_LISTEN_PORT,
+    DEFAULT_PANEL_PLUGINS,
+    DEFAULT_PLUGIN_DIR,
     Config,
     ConfigError,
     load_config,
@@ -19,7 +21,11 @@ from shaberryta.config import (
 def test_example_config_is_valid():
     """リポジトリの見本設定は、そのままコピーして使える正しい内容である。"""
     text = (Path(__file__).parent.parent / "config.example.toml").read_text(encoding="utf-8")
-    assert parse_config(text) == Config()
+    config = parse_config(text)
+    assert config.server == Config().server
+    assert config.storage == Config().storage
+    assert config.panel.plugins == DEFAULT_PANEL_PLUGINS
+    assert config.panel.plugin_dir == DEFAULT_PLUGIN_DIR
 
 
 def test_allowed_hosts_are_read():
@@ -32,6 +38,22 @@ def test_data_dir_is_read():
     """メモなどの保存先を設定で変えられる。"""
     config = parse_config('[storage]\ndata_dir = "D:/shaberryta-data"\n')
     assert config.storage.data_dir == Path("D:/shaberryta-data")
+
+
+def test_panel_settings_are_read():
+    """表示するプラグインとその順番、置き場所、プラグインごとの設定を変えられる。"""
+    config = parse_config(
+        '[panel]\nplugins = ["weather", "pc_status"]\nplugin_dir = "my-plugins"\n'
+        '[plugins.weather]\ninterval = 600\ncity = "Tokyo"\n'
+    )
+    assert config.panel.plugins == ("weather", "pc_status")
+    assert config.panel.plugin_dir == Path("my-plugins")
+    assert config.panel.plugin_settings == {"weather": {"interval": 600, "city": "Tokyo"}}
+
+
+def test_panel_can_be_emptied():
+    """情報パネルのプラグインをすべて外せる。"""
+    assert parse_config("[panel]\nplugins = []\n").panel.plugins == ()
 
 
 def test_empty_config_uses_defaults():
@@ -47,6 +69,10 @@ def test_empty_config_uses_defaults():
         "storage = 1\n",
         '[storage]\ndata_dir = ""\n',
         "[storage]\ndata_dir = 1\n",
+        '[panel]\nplugins = "pc_status"\n',
+        '[panel]\nplugin_dir = ""\n',
+        "plugins = 1\n",
+        "[plugins]\npc_status = 1\n",
         '[server]\nallowed_hosts = "my-pc.local"\n',
         "[server]\nallowed_hosts = [1]\n",
     ],

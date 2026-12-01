@@ -1,6 +1,7 @@
 // 画面全体の初期化とモード切り替え。
 import { mountCompanion, unmountCompanion } from "./companion.js";
 import { initMemos } from "./memos.js";
+import { initPanel } from "./panel.js";
 
 const root = document.documentElement;
 const layout = document.getElementById("layout");
@@ -46,3 +47,4 @@ setInterval(updateClock, 10_000);
 
 setMode("normal");
 initMemos();
+initPanel();
