@@ -1,4 +1,4 @@
-"""うちの子モードの API: キャラクターの情報、立ち絵、会話。"""
+"""うちの子モードの API: アシスタントの情報、立ち絵、会話。"""
 
 import json
 from collections.abc import AsyncIterator
@@ -9,12 +9,13 @@ from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, model_validator
 
+from shaberryta.assistant import Assistant
 from shaberryta.chat import ChatError, Message, OpenRouterClient, build_messages
-from shaberryta.config import CharacterConfig, ChatConfig
+from shaberryta.config import ChatConfig
 from shaberryta.portrait import EXPRESSION_PATTERN, find_portrait
 
 
-class CharacterOut(BaseModel):
+class AssistantOut(BaseModel):
     name: str
 
 
@@ -35,19 +36,19 @@ class ChatIn(BaseModel):
 
 
 def create_companion_router(
-    character: CharacterConfig, chat: ChatConfig, client: OpenRouterClient
+    assistant: Assistant, chat: ChatConfig, client: OpenRouterClient
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
 
-    @router.get("/character")
-    def get_character() -> CharacterOut:
-        return CharacterOut(name=character.name)
+    @router.get("/assistant")
+    def get_assistant() -> AssistantOut:
+        return AssistantOut(name=assistant.name)
 
     @router.get("/portraits/{expression}")
     def get_portrait(
         expression: Annotated[str, PathParam(pattern=EXPRESSION_PATTERN)],
     ) -> FileResponse:
-        path = find_portrait(character.portrait_dir, expression)
+        path = find_portrait(assistant.portrait_dir, expression)
         if path is None:
             raise HTTPException(status_code=404, detail="立ち絵が見つかりません")
         # 画像を差し替えたら次に表示するときに反映されるよう、毎回更新を確かめさせる
@@ -56,7 +57,7 @@ def create_companion_router(
     @router.post("/chat")
     async def post_chat(body: ChatIn) -> StreamingResponse:
         history = [Message(role=m.role, content=m.content) for m in body.messages]
-        messages = build_messages(character.prompt, history, chat.max_turns)
+        messages = build_messages(assistant.prompt, history, chat.max_turns)
         return StreamingResponse(
             _events(client.stream_chat(chat.model, messages)),
             media_type="application/x-ndjson",

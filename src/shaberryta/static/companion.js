@@ -6,7 +6,7 @@
 // failed の発言と返答は、次から LLM へ送る履歴に含めない
 const entries = [];
 let sending = false;
-let characterName = null;
+let assistantName = null;
 
 // 表示中だけ存在する要素
 let pane = null;
@@ -22,7 +22,7 @@ export function mountCompanion(container) {
   entries.forEach(appendEntry);
   updateSending();
   scrollToBottom();
-  loadCharacter();
+  loadAssistant();
 }
 
 export function unmountCompanion() {
@@ -98,26 +98,26 @@ function buildPlaceholder() {
     </svg>`;
   const caption = document.createElement("p");
   caption.className = "portrait-name";
-  caption.textContent = characterName ?? "";
+  caption.textContent = assistantName ?? "";
   box.append(caption);
   return box;
 }
 
-async function loadCharacter() {
-  if (characterName !== null) return;
+async function loadAssistant() {
+  if (assistantName !== null) return;
   try {
-    const response = await fetch("/api/character");
+    const response = await fetch("/api/assistant");
     if (!response.ok) return;
-    characterName = (await response.json()).name;
+    assistantName = (await response.json()).name;
   } catch {
     return;
   }
   // 名前を待たずに描いた部分を埋める
   pane?.querySelectorAll(".portrait-name").forEach((el) => {
-    el.textContent = characterName;
+    el.textContent = assistantName;
   });
   pane?.querySelectorAll(".chat-speaker").forEach((el) => {
-    el.textContent = characterName;
+    el.textContent = assistantName;
   });
 }
 
@@ -209,7 +209,7 @@ function appendEntry(entry) {
   if (entry.role === "assistant") {
     const speaker = document.createElement("div");
     speaker.className = "chat-speaker";
-    speaker.textContent = characterName ?? "";
+    speaker.textContent = assistantName ?? "";
     item.append(speaker);
   }
   const bubble = document.createElement("div");

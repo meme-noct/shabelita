@@ -1,4 +1,4 @@
-"""companion_api モジュールのテスト: うちの子モードの画面が立ち絵と会話を受け取れるか確かめる。"""
+"""companion_api モジュールのテスト: うちの子モードの画面に名前・立ち絵・会話が届くか確かめる。"""
 
 import json
 
@@ -7,8 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
+from shaberryta.assistant import Assistant
 from shaberryta.chat import OpenRouterClient
-from shaberryta.config import CharacterConfig, ChatConfig, Config, PanelConfig, StorageConfig
+from shaberryta.config import ChatConfig, Config, PanelConfig, StorageConfig
 
 
 class FakeOpenRouter:
@@ -32,14 +33,12 @@ def make_client(tmp_path, fake: FakeOpenRouter | None = None, api_key="dummy-key
     config = Config(
         storage=StorageConfig(data_dir=tmp_path / "data"),
         panel=PanelConfig(plugins=()),
-        character=CharacterConfig(
-            name="テスト子", prompt="口調の指示", portrait_dir=tmp_path / "portraits"
-        ),
         chat=ChatConfig(model="dummy/model", max_turns=1),
     )
+    assistant = Assistant(name="テスト子", prompt="口調の指示", portrait_dir=tmp_path / "portraits")
     transport = httpx2.MockTransport(fake.handler) if fake else None
     openrouter = OpenRouterClient(api_key, transport=transport)
-    return TestClient(create_app(config, openrouter), base_url="http://localhost")
+    return TestClient(create_app(config, assistant, openrouter), base_url="http://localhost")
 
 
 def events(response) -> list[dict]:
@@ -51,12 +50,12 @@ def say(client: TestClient, *messages: tuple[str, str]):
     return client.post("/api/chat", json=body)
 
 
-# --- キャラクターと立ち絵 ---
+# --- アシスタントと立ち絵 ---
 
 
-def test_character_name_is_served(tmp_path):
-    """画面がキャラクターの名前を表示できる。"""
-    assert make_client(tmp_path).get("/api/character").json() == {"name": "テスト子"}
+def test_assistant_name_is_served(tmp_path):
+    """画面がアシスタントの名前を表示できる。"""
+    assert make_client(tmp_path).get("/api/assistant").json() == {"name": "テスト子"}
 
 
 def test_portrait_is_served(tmp_path):
@@ -105,7 +104,7 @@ def test_reply_is_streamed(tmp_path):
 
 
 def test_settings_are_applied_to_request(tmp_path):
-    """設定したモデル・口調の指示・往復数で LLM を呼ぶ。"""
+    """設定したモデルと往復数、アシスタントの口調の指示で LLM を呼ぶ。"""
     fake = FakeOpenRouter(reply("はい"))
     client = make_client(tmp_path, fake)
     say(

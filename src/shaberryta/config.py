@@ -3,6 +3,7 @@
 人が編集する設定は TOML ファイル、待ち受けアドレスなど起動環境に関わる値は環境変数から読む。
 """
 
+import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -13,11 +14,10 @@ DEFAULT_CONFIG_PATH = Path("config.toml")
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_PLUGIN_DIR = Path("plugins")
 DEFAULT_PANEL_PLUGINS = ("pc_status",)
-DEFAULT_PORTRAIT_DIR = Path("portraits")
-DEFAULT_CHARACTER_NAME = "アシスタント"
-DEFAULT_CHARACTER_PROMPT = (
-    "あなたはユーザーの相棒のキャラクターです。親しみやすい口調で、短めに返事をしてください。"
-)
+# assistants/ 以下のフォルダ名。同梱のデフォルトは「御園 蕾」
+DEFAULT_ASSISTANT_FOLDER = "tsubomi"
+# assistants/ の外を指せないよう、フォルダ名に使える文字を絞る(パスでの指定は受け付けない)
+_ASSISTANT_FOLDER_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 # OpenRouter のモデル ID。既定は OpenRouter がモデルを自動で選ぶもの
 DEFAULT_CHAT_MODEL = "openrouter/auto"
 DEFAULT_CHAT_MAX_TURNS = 10
@@ -57,12 +57,9 @@ class PanelConfig:
 
 
 @dataclass(frozen=True)
-class CharacterConfig:
-    name: str = DEFAULT_CHARACTER_NAME
-    # 口調や性格の指示。会話のたびに LLM へシステムプロンプトとして送る
-    prompt: str = DEFAULT_CHARACTER_PROMPT
-    # 立ち絵(<表情名>.png / .webp)を置くフォルダ
-    portrait_dir: Path = DEFAULT_PORTRAIT_DIR
+class AssistantConfig:
+    # 使うアシスタントの、assistants/ 以下のフォルダ名
+    folder: str = DEFAULT_ASSISTANT_FOLDER
 
 
 @dataclass(frozen=True)
@@ -78,7 +75,7 @@ class Config:
     server: ServerConfig = field(default_factory=ServerConfig)
     storage: StorageConfig = field(default_factory=StorageConfig)
     panel: PanelConfig = field(default_factory=PanelConfig)
-    character: CharacterConfig = field(default_factory=CharacterConfig)
+    assistant: AssistantConfig = field(default_factory=AssistantConfig)
     chat: ChatConfig = field(default_factory=ChatConfig)
 
 
@@ -123,16 +120,12 @@ def parse_config(text: str) -> Config:
         if not isinstance(settings, dict):
             raise ConfigError(f"[plugins.{name}] はテーブルで指定してください")
 
-    character = _table(data, "character")
-    name = character.get("name", DEFAULT_CHARACTER_NAME)
-    if not isinstance(name, str) or not name:
-        raise ConfigError("character.name は空でない文字列で指定してください")
-    prompt = character.get("prompt", DEFAULT_CHARACTER_PROMPT)
-    if not isinstance(prompt, str):
-        raise ConfigError("character.prompt は文字列で指定してください")
-    portrait_dir = character.get("portrait_dir", str(DEFAULT_PORTRAIT_DIR))
-    if not isinstance(portrait_dir, str) or not portrait_dir:
-        raise ConfigError("character.portrait_dir は空でない文字列で指定してください")
+    assistant = _table(data, "assistant")
+    folder = assistant.get("folder", DEFAULT_ASSISTANT_FOLDER)
+    if not isinstance(folder, str) or not is_valid_assistant_folder(folder):
+        raise ConfigError(
+            "assistant.folder は assistants/ 以下のフォルダ名(英数字・_・-)で指定してください"
+        )
 
     chat = _table(data, "chat")
     model = chat.get("model", DEFAULT_CHAT_MODEL)
@@ -151,9 +144,14 @@ def parse_config(text: str) -> Config:
             plugin_dir=Path(plugin_dir),
             plugin_settings=plugin_settings,
         ),
-        character=CharacterConfig(name=name, prompt=prompt, portrait_dir=Path(portrait_dir)),
+        assistant=AssistantConfig(folder=folder),
         chat=ChatConfig(model=model, max_turns=max_turns),
     )
+
+
+def is_valid_assistant_folder(folder: str) -> bool:
+    """フォルダ名として使えるか(パスの区切りや .. を含まないか)。"""
+    return bool(_ASSISTANT_FOLDER_RE.fullmatch(folder))
 
 
 def _table(data: dict, name: str) -> dict:

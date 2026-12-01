@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
+from shaberryta.assistant import Assistant
 from shaberryta.config import Config, PanelConfig, StorageConfig
 
 PLUGINS = {
@@ -35,7 +36,8 @@ def client(tmp_path):
         storage=StorageConfig(data_dir=tmp_path / "data"),
         panel=PanelConfig(plugins=("hello", "broken", "missing"), plugin_dir=plugin_dir),
     )
-    return TestClient(create_app(config), base_url="http://localhost")
+    assistant = Assistant(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
+    return TestClient(create_app(config, assistant), base_url="http://localhost")
 
 
 def test_plugin_list_follows_config_order(client):

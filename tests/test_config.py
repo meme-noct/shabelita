@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from shaberryta.config import (
+    DEFAULT_ASSISTANT_FOLDER,
     DEFAULT_CHAT_MAX_TURNS,
     DEFAULT_CHAT_MODEL,
     DEFAULT_CONFIG_PATH,
@@ -12,7 +13,6 @@ from shaberryta.config import (
     DEFAULT_LISTEN_PORT,
     DEFAULT_PANEL_PLUGINS,
     DEFAULT_PLUGIN_DIR,
-    DEFAULT_PORTRAIT_DIR,
     Config,
     ConfigError,
     load_config,
@@ -29,8 +29,7 @@ def test_example_config_is_valid():
     assert config.storage == Config().storage
     assert config.panel.plugins == DEFAULT_PANEL_PLUGINS
     assert config.panel.plugin_dir == DEFAULT_PLUGIN_DIR
-    assert config.character.portrait_dir == DEFAULT_PORTRAIT_DIR
-    assert config.character.prompt.strip()
+    assert config.assistant.folder == DEFAULT_ASSISTANT_FOLDER
     assert config.chat.model == DEFAULT_CHAT_MODEL
     assert config.chat.max_turns == DEFAULT_CHAT_MAX_TURNS
 
@@ -58,14 +57,9 @@ def test_panel_settings_are_read():
     assert config.panel.plugin_settings == {"weather": {"interval": 600, "city": "Tokyo"}}
 
 
-def test_character_settings_are_read():
-    """キャラクターの名前・口調の指示・立ち絵の置き場所を設定で変えられる。"""
-    config = parse_config(
-        '[character]\nname = "テスト子"\nprompt = "語尾は「です」"\nportrait_dir = "my-portraits"\n'
-    )
-    assert config.character.name == "テスト子"
-    assert config.character.prompt == "語尾は「です」"
-    assert config.character.portrait_dir == Path("my-portraits")
+def test_assistant_folder_is_read():
+    """話し相手にするアシスタントを、フォルダ名で切り替えられる。"""
+    assert parse_config('[assistant]\nfolder = "my-waifu_2"\n').assistant.folder == "my-waifu_2"
 
 
 def test_chat_settings_are_read():
@@ -99,10 +93,9 @@ def test_empty_config_uses_defaults():
         "[plugins]\npc_status = 1\n",
         '[server]\nallowed_hosts = "my-pc.local"\n',
         "[server]\nallowed_hosts = [1]\n",
-        "character = 1\n",
-        '[character]\nname = ""\n',
-        "[character]\nprompt = 1\n",
-        '[character]\nportrait_dir = ""\n',
+        "assistant = 1\n",
+        '[assistant]\nfolder = ""\n',
+        "[assistant]\nfolder = 1\n",
         '[chat]\nmodel = ""\n',
         "[chat]\nmax_turns = -1\n",
         "[chat]\nmax_turns = 1.5\n",
@@ -113,6 +106,13 @@ def test_invalid_config_is_rejected(text):
     """壊れた設定は黙って無視せず、設定エラーとして利用者に知らせる。"""
     with pytest.raises(ConfigError):
         parse_config(text)
+
+
+@pytest.mark.parametrize("folder", ["..", "../secret", "a/b", "a\\b","C:/assistants/x", "."])
+def test_assistant_folder_cannot_be_a_path(folder):
+    """アシスタントはフォルダ名でしか指定できず、assistants/ の外のファイルを読ませられない。"""
+    with pytest.raises(ConfigError):
+        parse_config(f"[assistant]\nfolder = '{folder}'\n")
 
 
 def test_missing_config_file_uses_defaults(tmp_path):

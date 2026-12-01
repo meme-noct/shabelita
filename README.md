@@ -53,7 +53,7 @@ Web UI右上の田マークをクリックすると表示される。
 
 ### 会話
 
-`.env` に OpenRouter の API キーを書き、`config.toml` の `[chat]` でモデルを、`[character]` で名前と口調の指示を設定する。
+`.env` に OpenRouter の API キーを書き、`config.toml` の `[chat]` でモデルを設定する。話し相手の名前や口調は[アシスタント](#アシスタント)のフォルダで決まる。
 
 ```dotenv
 OPENROUTER_API_KEY=sk-or-...
@@ -63,24 +63,38 @@ OPENROUTER_API_KEY=sk-or-...
 - LLM には、今回の発言に加えて直前の `max_turns` 往復だけを送る
 - API の失敗やクレジット切れは会話欄に表示される。失敗した往復は次から LLM へ送らない
 
-### 立ち絵
+### アシスタント
 
-デフォルトの立ち絵(MOSS-Image-SFTで生成)が `portraits/` に入っている。
-差し替えるときは `portraits/` を書き換えず、別のフォルダに画像を置いて `config.toml` で指定する。
+話し相手の人格(名前・口調の指示・立ち絵)は `assistants/<フォルダ名>/` にまとめて置く。
+デフォルトは「御園 蕾」(`assistants/tsubomi/`、立ち絵は MOSS-Image-SFT で生成)。
+
+差し替えるときは `tsubomi` を書き換えず、`assistants/` に別のフォルダを作って `config.toml` でフォルダ名を指定する。
+指定できるのはフォルダ名(英数字・`_`・`-`)だけで、パスは指定できない。
 
 ```toml
-[character]
-portrait_dir = "waifu"   # 相対パスは起動したフォルダから
+[assistant]
+folder = "waifu"
 ```
-
-画像は [SillyTavern](https://docs.sillytavern.app/extensions/expression-images/) の表情画像と同じ規約で、指定したフォルダの直下に置く。SillyTavern 用の表情セットはそのまま置ける。
 
 ```text
-waifu/
-  neutral.png   ← 基本の立ち絵(PNG がなければ neutral.webp)
-  joy.png       ← 表情の差分(対応は未定)
+assistants/
+  waifu/
+    assistant.toml   ← 名前と口調の指示
+    portraits/
+      neutral.png    ← 基本の立ち絵(PNG がなければ neutral.webp)
+      joy.png        ← 表情の差分(対応は未定)
 ```
 
+```toml
+# assistant.toml
+name = "うちの子"
+prompt = """
+口調や性格の指示。会話のたびに LLM へシステムプロンプトとして送る
+"""
+```
+
+- `assistant.toml` を書き換えたら再起動する。フォルダや `assistant.toml` がなければ起動時に設定エラーになる
+- 立ち絵は [SillyTavern](https://docs.sillytavern.app/extensions/expression-images/) の表情画像と同じ規約で、`portraits/` の直下に置く。SillyTavern 用の表情セットはそのまま置ける
 - 画像がなければ仮の表示になる
 - 差し替えた画像は、次にうちの子モードへ切り替えたときに反映される
 
