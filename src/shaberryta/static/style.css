@@ -421,6 +421,34 @@ textarea:disabled {
   opacity: 0.6;
 }
 
+/* 追加システムプロンプト */
+.instruction {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.instruction-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.875rem;
+}
+
+.instruction-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.instruction-row textarea {
+  flex: 1;
+  max-height: 8em;
+}
+
+.instruction .error {
+  margin: 4px 0 0;
+}
+
 /* 会話の一覧 */
 .history input {
   width: 100%;

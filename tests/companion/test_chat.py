@@ -12,6 +12,7 @@ from shaberryta.companion.chat import (
     ChatError,
     Message,
     OpenRouterClient,
+    append_instruction,
     build_messages,
     history_messages,
 )
@@ -182,3 +183,17 @@ def test_network_failure_is_reported():
     client = OpenRouterClient("dummy-key", transport=httpx2.MockTransport(handler))
     with pytest.raises(ChatError, match="通信できません"):
         collect(client)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "instruction", "expected"),
+    [
+        ("口調\n", "\n追加\n", "口調\n\n追加"),
+        ("", "追加", "追加"),
+        ("口調\n", "", "口調\n"),
+        ("口調", " \n ", "口調"),
+    ],
+)
+def test_append_instruction(prompt, instruction, expected):
+    """追加システムプロンプトは口調の指示の後ろに区切って足し、空欄なら何も変えない。"""
+    assert append_instruction(prompt, instruction) == expected

@@ -34,6 +34,14 @@ def history_messages(exchanges: Iterable[Exchange]) -> list[Message]:
     return messages
 
 
+def append_instruction(system_prompt: str, instruction: str) -> str:
+    """システムプロンプトの末尾に、空行を挟んで指示を付け足す。指示が空白だけなら変えない。"""
+    instruction = instruction.strip()
+    if not instruction:
+        return system_prompt
+    return "\n\n".join(p for p in (system_prompt.rstrip(), instruction) if p)
+
+
 def build_messages(
     system_prompt: str, history: Sequence[Message], max_turns: int
 ) -> list[dict[str, str]]:

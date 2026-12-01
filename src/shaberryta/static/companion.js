@@ -6,6 +6,7 @@ import { render } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { api, conversationUrl, streamChat } from "./api.js";
 import { History } from "./history.js";
+import { Instruction } from "./instruction.js";
 import { createStore, html, useStore } from "./ui.js";
 
 // 会話と発言を区別する番号(画面の中だけで使う)
@@ -253,6 +254,7 @@ function ChatView({ hidden, conversation, speaker, sending }) {
           新しい会話
         </button>
       </div>
+      <${Instruction} />
       <${ChatLog} conversation=${conversation} speaker=${speaker} visible=${!hidden} />
       <p class="muted chat-notice" hidden=${!reason}>${reason ?? ""}</p>
       <form

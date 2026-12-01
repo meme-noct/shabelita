@@ -14,6 +14,7 @@ from shaberryta.companion.assistant import Assistant, Assistants
 from shaberryta.companion.chat import OpenRouterClient
 from shaberryta.config import AssistantConfig, ChatConfig, Config, PanelConfig, StorageConfig
 from shaberryta.conversations.store import ConversationStore, Exchange
+from shaberryta.settings.store import SettingsStore
 
 
 class FakeOpenRouter:
@@ -174,6 +175,45 @@ def test_settings_are_applied_to_request(tmp_path):
     ]
 
 
+def test_saved_instruction_is_appended_to_system_prompt(tmp_path):
+    """保存した追加システムプロンプトは次の発言から効き、会話の記録には混ざらない。"""
+    fake = FakeOpenRouter(reply("はい"))
+    client = make_client(tmp_path, fake)
+    say(client, "一回目")
+    client.put("/api/settings", json={"extra_prompt": "追加の指示"})
+    say(client, "二回目")
+
+    systems = [request["messages"][0]["content"] for request in fake.requests]
+    assert systems == ["口調の指示", "口調の指示\n\n追加の指示"]
+    files = (tmp_path / "data" / "chats").glob("*.yaml")
+    assert all("追加の指示" not in f.read_text(encoding="utf-8") for f in files)
+
+
+def test_instruction_applies_to_resumed_conversation(tmp_path):
+    """追加システムプロンプトは全員共通で、別の相手との過去の会話を再開しても効く。"""
+    add_assistant(tmp_path, "other", "別の子", "別の口調")
+    fake = FakeOpenRouter(reply("はい"))
+    client = make_client(tmp_path, fake)
+    client.put("/api/settings", json={"extra_prompt": "追加の指示"})
+    say(client, "続き", past_conversation(tmp_path, "other").id)
+
+    (request,) = fake.requests
+    assert request["messages"][0]["content"] == "別の口調\n\n追加の指示"
+
+
+def test_broken_settings_stop_chat_with_reason(tmp_path):
+    """追加システムプロンプトを読めないときは、指示を抜いたまま黙って送らず、理由を知らせる。"""
+    fake = FakeOpenRouter(reply("はい"))
+    client = make_client(tmp_path, fake)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "settings.yaml").write_text("[", encoding="utf-8")
+
+    response = say(client, "やあ")
+    assert response.status_code == 500
+    assert "settings.yaml" in response.json()["detail"]
+    assert fake.requests == []
+
+
 def test_conversation_is_saved_and_continued(tmp_path):
     """返された ID で話し続けると、同じ会話に足されていく。"""
     client = make_client(tmp_path, FakeOpenRouter(reply("こん", "にちは")))
@@ -263,6 +303,7 @@ def test_interrupted_conversation_is_saved(tmp_path):
         ChatConfig(),
         OpenRouterClient("dummy-key", transport=transport),
         store(tmp_path),
+        SettingsStore(tmp_path / "data" / "settings.yaml"),
     )
     (post_chat,) = (r.endpoint for r in router.routes if r.path == "/api/chat")
 
