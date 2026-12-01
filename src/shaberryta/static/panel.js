@@ -1,96 +1,83 @@
 // 情報パネル。プラグインごとに、その更新間隔で結果を取りに行く。
+// 1つのプラグインが失敗しても、その項目にエラーを表示するだけにする。
+import { render } from "preact";
+import { useEffect, useState } from "preact/hooks";
+import { api } from "./api.js";
+import { html } from "./ui.js";
 
-const container = document.getElementById("info-panel");
+// 一覧を取れなかったときに、やり直すまでの時間
+const RETRY_MS = 10_000;
 
-export async function initPanel() {
-  let plugins;
-  try {
-    const response = await fetch("/api/panel");
-    if (!response.ok) throw new Error(`エラーが発生しました(${response.status})`);
-    plugins = await response.json();
-  } catch (error) {
-    container.replaceChildren(errorText(errorMessage(error)));
-    // 起動直後などで失敗したら、少し待ってやり直す
-    setTimeout(initPanel, 10_000);
-    return;
-  }
-
-  if (plugins.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "muted";
-    empty.textContent = "表示する項目はありません";
-    container.replaceChildren(empty);
-    return;
-  }
-
-  container.replaceChildren(...plugins.map(startPlugin));
+export function initPanel(container) {
+  render(html`<${Panel} />`, container);
 }
 
-function startPlugin(plugin) {
-  const section = document.createElement("div");
-  section.className = "plugin";
+function Panel() {
+  const [plugins, setPlugins] = useState(null);
+  const [error, setError] = useState(null);
 
-  const title = document.createElement("h3");
-  title.className = "plugin-title";
-  title.textContent = plugin.title;
+  useEffect(() => {
+    let timer = null;
+    async function load() {
+      try {
+        setPlugins(await api("GET", "/api/panel"));
+        setError(null);
+      } catch (e) {
+        // 起動直後などで失敗したら、少し待ってやり直す
+        setError(e.message);
+        timer = setTimeout(load, RETRY_MS);
+      }
+    }
+    load();
+    return () => clearTimeout(timer);
+  }, []);
 
-  const body = document.createElement("div");
-  body.className = "plugin-body";
-  const loading = document.createElement("p");
-  loading.className = "muted";
-  loading.textContent = "読み込み中…";
-  body.append(loading);
-
-  section.append(title, body);
-
-  // 前の取得が終わってから次を予約し、遅いプラグインでも呼び出しが重ならないようにする
-  const refresh = async () => {
-    body.replaceChildren(...(await fetchResult(plugin.name)));
-    setTimeout(refresh, plugin.interval * 1000);
-  };
-  refresh();
-  return section;
+  if (error) return html`<p class="error">${error}</p>`;
+  if (plugins === null) return null;
+  if (plugins.length === 0) return html`<p class="muted">表示する項目はありません</p>`;
+  return plugins.map((plugin) => html`<${Plugin} key=${plugin.name} plugin=${plugin} />`);
 }
 
-async function fetchResult(name) {
-  try {
-    const response = await fetch(`/api/panel/${encodeURIComponent(name)}`);
-    if (!response.ok) throw new Error(`エラーが発生しました(${response.status})`);
-    const result = await response.json();
-    if (result.error) return [errorText(result.error)];
-    return [renderItems(result.items)];
-  } catch (error) {
-    return [errorText(errorMessage(error))];
-  }
+function Plugin({ plugin }) {
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    let timer = null;
+    let active = true;
+    // 前の取得が終わってから次を予約し、遅いプラグインでも呼び出しが重ならないようにする
+    async function refresh() {
+      let next;
+      try {
+        next = await api("GET", `/api/panel/${encodeURIComponent(plugin.name)}`);
+      } catch (e) {
+        next = { error: e.message };
+      }
+      if (!active) return;
+      setResult(next);
+      timer = setTimeout(refresh, plugin.interval * 1000);
+    }
+    refresh();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [plugin.name, plugin.interval]);
+
+  return html`
+    <div class="plugin">
+      <h3 class="plugin-title">${plugin.title}</h3>
+      <div class="plugin-body"><${PluginBody} result=${result} /></div>
+    </div>
+  `;
 }
 
-function renderItems(items) {
-  if (items.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "muted";
-    empty.textContent = "項目はありません";
-    return empty;
-  }
-  const list = document.createElement("dl");
-  list.className = "plugin-items";
-  for (const item of items) {
-    const label = document.createElement("dt");
-    label.textContent = item.label;
-    const value = document.createElement("dd");
-    value.textContent = item.value;
-    list.append(label, value);
-  }
-  return list;
-}
-
-function errorText(message) {
-  const p = document.createElement("p");
-  p.className = "error";
-  p.textContent = message;
-  return p;
-}
-
-function errorMessage(error) {
-  // fetch 自体の失敗(サーバー停止など)は TypeError になる
-  return error instanceof TypeError ? "サーバーに接続できません" : error.message;
+function PluginBody({ result }) {
+  if (result === null) return html`<p class="muted">読み込み中…</p>`;
+  if (result.error) return html`<p class="error">${result.error}</p>`;
+  if (result.items.length === 0) return html`<p class="muted">項目はありません</p>`;
+  return html`
+    <dl class="plugin-items">
+      ${result.items.map((item) => html`<dt>${item.label}</dt><dd>${item.value}</dd>`)}
+    </dl>
+  `;
 }

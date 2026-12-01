@@ -39,23 +39,14 @@
   <main id="layout" class="layout">
     <section class="panel" aria-labelledby="info-heading">
       <h2 id="info-heading" class="panel-title">情報</h2>
-      <div id="info-panel" class="panel-body">
-        <p class="muted">表示する項目はありません</p>
-      </div>
+      <!-- 中身は panel.js が描く -->
+      <div id="info-panel" class="panel-body"></div>
     </section>
 
     <section class="panel" aria-labelledby="memo-heading">
       <h2 id="memo-heading" class="panel-title">メモ</h2>
-      <div class="panel-body">
-        <form id="memo-form" class="memo-form">
-          <textarea id="memo-input" rows="3" placeholder="新しいメモ(Ctrl+Enter で追加)"></textarea>
-          <div class="form-actions">
-            <button type="submit">追加</button>
-          </div>
-        </form>
-        <p id="memo-error" class="error" hidden></p>
-        <ul id="memo-list" class="memo-list"></ul>
-      </div>
+      <!-- 中身は memos.js が描く -->
+      <div id="memo-panel" class="panel-body"></div>
     </section>
 
     <!-- 切り替え後にだけ表示する部分は companion.js がここに追加する -->

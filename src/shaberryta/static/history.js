@@ -1,19 +1,11 @@
 // 会話の一覧: 検索、開く、タイトル変更、アーカイブ、削除。
 // 会話の内容が通常モードに残らないよう、うちの子の表示部分の中にだけ描く。
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { api } from "./api.js";
-import { createStore, html, useStore } from "./ui.js";
+import { createStore, formatDateTime, html, useStore } from "./ui.js";
 
 // 一覧とアーカイブの切り替えと検索語は、画面を作り直しても保つ
 const prefs = createStore({ archived: false, query: "" });
-
-const dateFormat = new Intl.DateTimeFormat("ja-JP", {
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-});
 
 function conversationUrl(conversation) {
   return `/api/conversations/${encodeURIComponent(conversation.id)}`;
@@ -137,7 +129,7 @@ function HistoryItem({ conversation, actions }) {
       <div class="history-meta">
         <span>
           <span class="history-speaker">${conversation.assistant.name}</span>
-          ${dateFormat.format(new Date(conversation.updated_at))}
+          ${formatDateTime(conversation.updated_at)}
         </span>
         <div class="history-actions">${itemActions(conversation, mode, setMode, actions)}</div>
       </div>
@@ -170,7 +162,7 @@ function itemActions(conversation, mode, setMode, actions) {
 function RenameForm({ title, onSave, onCancel }) {
   const [value, setValue] = useState(title);
   const editor = useRef(null);
-  useEffect(() => editor.current.focus(), []);
+  useLayoutEffect(() => editor.current.focus(), []);
   return html`
     <form
       onSubmit=${(event) => {

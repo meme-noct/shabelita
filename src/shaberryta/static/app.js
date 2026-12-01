@@ -46,5 +46,5 @@ updateClock();
 setInterval(updateClock, 10_000);
 
 setMode("normal");
-initMemos();
-initPanel();
+initMemos(document.getElementById("memo-panel"));
+initPanel(document.getElementById("info-panel"));

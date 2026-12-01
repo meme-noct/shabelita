@@ -6,6 +6,19 @@ import htm from "htm";
 // JSX の代わりにタグ付きテンプレートで書く(ビルド工程を持たないため)
 export const html = htm.bind(h);
 
+const dateTimeFormat = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+// サーバーから届いた日時の文字列を、画面に出す形にする
+export function formatDateTime(text) {
+  return dateTimeFormat.format(new Date(text));
+}
+
 // 画面を作り直しても保ちたい状態の入れ物。部品が消えても中身は残る
 export function createStore(initial) {
   let state = initial;

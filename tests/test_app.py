@@ -109,6 +109,13 @@ def test_screen_does_not_load_external_resources():
             assert not external.search(path.read_text(encoding="utf-8")), path.name
 
 
+def test_screen_does_not_open_dialogs():
+    """ダイアログを開いている間はモードを切り替えられず、うちの子を即座に隠せなくなるため使わない。"""
+    dialog = re.compile(r"\b(alert|confirm|prompt)\s*\(")
+    for path in STATIC_DIR.glob("*.js"):
+        assert not dialog.search(path.read_text(encoding="utf-8")), path.name
+
+
 def test_builtin_pc_status_is_enabled_by_default(config, assistant):
     """設定を書かなくても、情報パネルに PC の状態が表示される。"""
     client = TestClient(create_app(config, assistant), base_url="http://localhost")
