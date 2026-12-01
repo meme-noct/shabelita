@@ -1,10 +1,11 @@
 // 会話の一覧: 検索、開く、タイトル変更、アーカイブ、削除。
-// 会話の内容が通常モードに残らないよう、要素はうちの子の表示部分の中だけに作る。
+// 会話の内容が通常モードに残らないよう、うちの子の表示部分の中にだけ描く。
+import { useEffect, useRef, useState } from "preact/hooks";
 import { api } from "./api.js";
+import { createStore, html, useStore } from "./ui.js";
 
 // 一覧とアーカイブの切り替えと検索語は、画面を作り直しても保つ
-let archived = false;
-let query = "";
+const prefs = createStore({ archived: false, query: "" });
 
 const dateFormat = new Intl.DateTimeFormat("ja-JP", {
   year: "numeric",
@@ -14,186 +15,185 @@ const dateFormat = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-export function buildHistory({ isBusy, onBack, onOpen, onChanged, onDeleted }) {
-  const root = document.createElement("div");
-  root.className = "history";
+function conversationUrl(conversation) {
+  return `/api/conversations/${encodeURIComponent(conversation.id)}`;
+}
 
-  const header = document.createElement("div");
-  header.className = "history-header";
-  const activeTab = button("会話", () => switchTab(false));
-  const archiveTab = button("アーカイブ", () => switchTab(true));
-  const spacer = document.createElement("span");
-  spacer.className = "history-spacer";
-  header.append(activeTab, archiveTab, spacer, button("戻る", onBack));
+export function History({ busy, onBack, onOpen, onChanged, onDeleted }) {
+  const { archived, query } = useStore(prefs);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [version, setVersion] = useState(0); // 増やすと読み直す
 
-  const search = document.createElement("input");
-  search.type = "search";
-  search.placeholder = "タイトル・本文・名前で検索";
-  search.autocomplete = "off";
-  search.value = query;
-  search.addEventListener("input", () => {
-    query = search.value;
-    reload();
-  });
-
-  const errorBox = document.createElement("p");
-  errorBox.className = "error";
-  errorBox.hidden = true;
-
-  const list = document.createElement("ul");
-  list.className = "history-list";
-
-  root.append(header, search, errorBox, list);
-
-  let sequence = 0; // 検索が重なったとき、最後の結果だけを表示する
-
-  function switchTab(next) {
-    archived = next;
-    reload();
-  }
-
-  async function reload() {
-    activeTab.setAttribute("aria-pressed", String(!archived));
-    archiveTab.setAttribute("aria-pressed", String(archived));
-    const requested = ++sequence;
+  useEffect(() => {
+    let latest = true; // 検索が重なったとき、最後の結果だけを表示する
     const params = new URLSearchParams({ archived, q: query });
-    try {
-      const data = await api("GET", `/api/conversations?${params}`);
-      if (requested !== sequence) return;
-      list.replaceChildren(...data.conversations.map(renderItem));
-      if (data.conversations.length === 0) {
-        const empty = document.createElement("li");
-        empty.className = "muted";
-        empty.textContent = query.trim() ? "見つかりません" : "会話はありません";
-        list.append(empty);
-      }
-      showError(
-        data.broken_files.length ? `読めない会話があります: ${data.broken_files.join(", ")}` : null,
-      );
-    } catch (error) {
-      if (requested === sequence) showError(error.message);
-    }
-  }
+    api("GET", `/api/conversations?${params}`).then(
+      (result) => {
+        if (!latest) return;
+        setData(result);
+        setError(
+          result.broken_files.length ? `読めない会話があります: ${result.broken_files.join(", ")}` : null,
+        );
+      },
+      (e) => {
+        if (latest) setError(e.message);
+      },
+    );
+    return () => {
+      latest = false;
+    };
+  }, [archived, query, version]);
 
-  // 操作を実行し、一覧を読み直す。失敗したらエラーを表示する
+  // 操作を実行し、一覧を読み直す。失敗したらエラーを表示し、false を返す
   async function run(action) {
     try {
       await action();
-    } catch (error) {
-      showError(error.message);
-      return;
+    } catch (e) {
+      setError(e.message);
+      return false;
     }
-    await reload();
+    setVersion((v) => v + 1);
+    return true;
   }
 
-  function showError(message) {
-    errorBox.hidden = !message;
-    errorBox.textContent = message ?? "";
-  }
-
-  function url(conversation) {
-    return `/api/conversations/${encodeURIComponent(conversation.id)}`;
-  }
-
-  function patch(conversation, change) {
-    return run(async () => onChanged(await api("PATCH", url(conversation), change)));
-  }
-
-  function renderItem(conversation) {
-    const item = document.createElement("li");
-    item.className = "history-item";
-
-    const open = button(conversation.title, async () => {
-      if (isBusy()) {
-        showError("返答が終わるまで、ほかの会話は開けません");
+  const actions = {
+    async open(conversation) {
+      if (busy) {
+        setError("返答が終わるまで、ほかの会話は開けません");
         return;
       }
       try {
         await onOpen(conversation.id);
-      } catch (error) {
-        showError(error.message);
+      } catch (e) {
+        setError(e.message);
       }
-    });
-    open.className = "history-open";
+    },
+    patch: (conversation, change) =>
+      run(async () => onChanged(await api("PATCH", conversationUrl(conversation), change))),
+    remove: (conversation) =>
+      run(async () => {
+        await api("DELETE", conversationUrl(conversation));
+        onDeleted(conversation.id);
+      }),
+  };
 
-    const meta = document.createElement("div");
-    meta.className = "history-meta";
-    const info = document.createElement("span");
-    const speaker = document.createElement("span");
-    speaker.className = "history-speaker";
-    speaker.textContent = conversation.assistant.name;
-    info.append(speaker, dateFormat.format(new Date(conversation.updated_at)));
-
-    const actions = document.createElement("div");
-    actions.className = "history-actions";
-    actions.append(button("名前変更", () => startRename(item, conversation)));
-    if (conversation.archived) {
-      actions.append(
-        button("元に戻す", () => patch(conversation, { archived: false })),
-        button("削除", () => confirmDelete(actions, item, conversation)),
-      );
-    } else {
-      actions.append(button("アーカイブ", () => patch(conversation, { archived: true })));
-    }
-    meta.append(info, actions);
-
-    item.append(open, meta);
-    return item;
-  }
-
-  // 確認や入力は画面内で行う(ダイアログは、表示中に通常モードへ戻れなくなるため使わない)
-  function confirmDelete(actions, item, conversation) {
-    const label = document.createElement("span");
-    label.textContent = "元に戻せません。";
-    actions.replaceChildren(
-      label,
-      button("削除する", () =>
-        run(async () => {
-          await api("DELETE", url(conversation));
-          onDeleted(conversation.id);
-        }),
-      ),
-      button("キャンセル", () => item.replaceWith(renderItem(conversation))),
-    );
-  }
-
-  function startRename(item, conversation) {
-    const form = document.createElement("form");
-    const editor = document.createElement("input");
-    editor.maxLength = 200;
-    editor.autocomplete = "off";
-    editor.value = conversation.title;
-    editor.placeholder = "空にすると最初の発言がタイトルになります";
-    editor.addEventListener("keydown", (event) => {
-      // 日本語入力の変換確定の Enter では保存しない
-      if (event.key === "Enter" && event.isComposing) event.preventDefault();
-    });
-    const actions = document.createElement("div");
-    actions.className = "form-actions";
-    const save = document.createElement("button");
-    save.type = "submit";
-    save.textContent = "保存";
-    actions.append(
-      button("キャンセル", () => item.replaceWith(renderItem(conversation))),
-      save,
-    );
-    form.append(editor, actions);
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      patch(conversation, { title: editor.value });
-    });
-    item.replaceChildren(form);
-    editor.focus();
-  }
-
-  reload();
-  return root;
+  const conversations = data?.conversations ?? [];
+  return html`
+    <div class="history">
+      <div class="history-header">
+        <button type="button" aria-pressed=${String(!archived)} onClick=${() => prefs.set({ archived: false })}>
+          会話
+        </button>
+        <button type="button" aria-pressed=${String(archived)} onClick=${() => prefs.set({ archived: true })}>
+          アーカイブ
+        </button>
+        <span class="history-spacer"></span>
+        <button type="button" onClick=${onBack}>戻る</button>
+      </div>
+      <input
+        type="search"
+        placeholder="タイトル・本文・名前で検索"
+        autocomplete="off"
+        value=${query}
+        onInput=${(event) => prefs.set({ query: event.currentTarget.value })}
+      />
+      <p class="error" hidden=${!error}>${error ?? ""}</p>
+      <ul class="history-list">
+        ${conversations.map(
+          (c) => html`<${HistoryItem} key=${c.id} conversation=${c} actions=${actions} />`,
+        )}
+        ${data &&
+        conversations.length === 0 &&
+        html`<li class="muted">${query.trim() ? "見つかりません" : "会話はありません"}</li>`}
+      </ul>
+    </div>
+  `;
 }
 
-function button(label, onClick) {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.textContent = label;
-  el.addEventListener("click", onClick);
-  return el;
+// 確認や入力は画面内で行う(ダイアログは、表示中に通常モードへ戻れなくなるため使わない)
+function HistoryItem({ conversation, actions }) {
+  const [mode, setMode] = useState("view"); // view | rename | confirmDelete
+
+  if (mode === "rename") {
+    return html`
+      <li class="history-item">
+        <${RenameForm}
+          title=${conversation.title}
+          onSave=${async (title) => {
+            if (await actions.patch(conversation, { title })) setMode("view");
+          }}
+          onCancel=${() => setMode("view")}
+        />
+      </li>
+    `;
+  }
+
+  return html`
+    <li class="history-item">
+      <button type="button" class="history-open" onClick=${() => actions.open(conversation)}>
+        ${conversation.title}
+      </button>
+      <div class="history-meta">
+        <span>
+          <span class="history-speaker">${conversation.assistant.name}</span>
+          ${dateFormat.format(new Date(conversation.updated_at))}
+        </span>
+        <div class="history-actions">${itemActions(conversation, mode, setMode, actions)}</div>
+      </div>
+    </li>
+  `;
+}
+
+function itemActions(conversation, mode, setMode, actions) {
+  if (mode === "confirmDelete") {
+    return html`
+      <span>元に戻せません。</span>
+      <button type="button" onClick=${() => actions.remove(conversation)}>削除する</button>
+      <button type="button" onClick=${() => setMode("view")}>キャンセル</button>
+    `;
+  }
+  const rename = html`<button type="button" onClick=${() => setMode("rename")}>名前変更</button>`;
+  if (conversation.archived) {
+    return html`
+      ${rename}
+      <button type="button" onClick=${() => actions.patch(conversation, { archived: false })}>元に戻す</button>
+      <button type="button" onClick=${() => setMode("confirmDelete")}>削除</button>
+    `;
+  }
+  return html`
+    ${rename}
+    <button type="button" onClick=${() => actions.patch(conversation, { archived: true })}>アーカイブ</button>
+  `;
+}
+
+function RenameForm({ title, onSave, onCancel }) {
+  const [value, setValue] = useState(title);
+  const editor = useRef(null);
+  useEffect(() => editor.current.focus(), []);
+  return html`
+    <form
+      onSubmit=${(event) => {
+        event.preventDefault();
+        onSave(value);
+      }}
+    >
+      <input
+        ref=${editor}
+        maxlength="200"
+        autocomplete="off"
+        placeholder="空にすると最初の発言がタイトルになります"
+        value=${value}
+        onInput=${(event) => setValue(event.currentTarget.value)}
+        onKeyDown=${(event) => {
+          // 日本語入力の変換確定の Enter では保存しない
+          if (event.key === "Enter" && event.isComposing) event.preventDefault();
+        }}
+      />
+      <div class="form-actions">
+        <button type="button" onClick=${onCancel}>キャンセル</button>
+        <button type="submit">保存</button>
+      </div>
+    </form>
+  `;
 }

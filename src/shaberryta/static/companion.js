@@ -1,408 +1,326 @@
 // うちの子モードの表示部分(立ち絵と会話欄)。
 // 通常モードの画面に一切残さないよう、切り替えのたびに作り直し、戻るときは DOM から取り除く。
-// 表示中の会話などの状態は DOM ではなくこのモジュールの変数に持たせ、作り直すときに描き直す。
+// 表示中の会話などの状態は部品ではなく store に持たせ、作り直したときもそこから描く。
 // 再読み込みすると、新しい会話から始まる。
-import { api, errorMessage } from "./api.js";
-import { buildHistory } from "./history.js";
+import { render } from "preact";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { api, streamChat } from "./api.js";
+import { History } from "./history.js";
+import { createStore, html, useStore } from "./ui.js";
 
-// 表示している会話。entries は { role: "user" | "assistant", text, error, failed, streaming }
-// id と assistant が null なら、まだ保存していない新しい会話
-let current = newConversation();
-let defaultAssistant = null; // 新しい会話の相手
-let sending = false;
-let showingList = false;
-let openSequence = 0; // 会話を開く操作が重なったとき、最後のものだけを反映する
+// 会話と発言を区別する番号(画面の中だけで使う)
+let nextKey = 0;
 
-// 表示中だけ存在する要素
-let pane = null;
-let figure = null;
-let chatView = null;
-let historyView = null;
-let title = null;
-let newButton = null;
-let log = null;
-let notice = null;
-let input = null;
-let sendButton = null;
-let nodes = new WeakMap(); // 記録 → 表示している要素
-
+// 表示している会話。id と assistant が null なら、まだ保存していない新しい会話
 function newConversation() {
-  return { id: null, title: null, assistant: null, archived: false, entries: [] };
+  return { key: ++nextKey, id: null, title: null, assistant: null, archived: false, entries: [] };
 }
 
+function newEntry(role, text, fields = {}) {
+  return { key: ++nextKey, role, text, error: null, failed: false, streaming: false, ...fields };
+}
+
+const store = createStore({
+  current: newConversation(),
+  defaultAssistant: null, // 新しい会話の相手
+  sending: false,
+  showingList: false,
+});
+
+let openSequence = 0; // 会話を開く操作が重なったとき、最後のものだけを反映する
+let host = null; // 表示中だけ存在する、部品を描く場所
+
 export function mountCompanion(container) {
-  if (pane) return;
-  pane = buildPane();
-  container.append(pane);
-  renderConversation();
-  if (showingList) openList();
+  if (host) return;
+  host = document.createElement("div");
+  host.className = "companion-root";
+  container.append(host);
+  render(html`<${Companion} />`, host);
   loadAssistant();
 }
 
 export function unmountCompanion() {
-  if (!pane) return;
-  pane.remove();
-  pane = figure = chatView = historyView = title = newButton = null;
-  log = notice = input = sendButton = null;
-  nodes = new WeakMap();
+  if (!host) return;
+  render(null, host);
+  host.remove();
+  host = null;
 }
 
-function buildPane() {
-  const section = document.createElement("section");
-  section.className = "panel companion";
+// ---- 状態の変更 ----
 
-  figure = document.createElement("div");
-  figure.className = "companion-figure";
-
-  const chat = document.createElement("div");
-  chat.className = "companion-chat";
-  chatView = document.createElement("div");
-  chatView.className = "chat-view";
-
-  const header = document.createElement("div");
-  header.className = "chat-header";
-  title = document.createElement("span");
-  title.className = "chat-title";
-  newButton = button("新しい会話", () => {
-    startNewConversation();
-    input.focus();
-  });
-  header.append(button("会話一覧", openList), title, newButton);
-
-  notice = document.createElement("p");
-  notice.className = "muted chat-notice";
-
-  log = document.createElement("ol");
-  log.className = "chat-log";
-
-  const form = document.createElement("form");
-  form.className = "chat-form";
-  input = document.createElement("textarea");
-  input.rows = 2;
-  input.placeholder = "メッセージ(Enter で送信、Shift+Enter で改行)";
-  input.addEventListener("keydown", (event) => {
-    // 日本語入力の変換確定の Enter では送らない
-    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      form.requestSubmit();
-    }
-  });
-  sendButton = document.createElement("button");
-  sendButton.type = "submit";
-  sendButton.textContent = "送信";
-  form.append(input, sendButton);
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    send();
-  });
-
-  chatView.append(header, log, notice, form);
-  chat.append(chatView);
-  section.append(figure, chat);
-  return section;
+// 続けられない会話なら、その理由を返す
+function readOnlyReason(conversation) {
+  if (conversation.archived) {
+    return "アーカイブした会話です。続けるには、会話一覧で元に戻してください";
+  }
+  if (conversation.assistant && !conversation.assistant.available) {
+    return `アシスタント(assistants/${conversation.assistant.folder})を読み込めないため、読み取り専用になります`;
+  }
+  return null;
 }
 
-// いまの会話の相手
-function currentAssistant() {
-  return current.assistant ?? defaultAssistant;
+// key の会話が表示中のときだけ変更する(返答中に別の会話へ移った後の更新は捨てる)
+function updateConversation(key, change) {
+  store.set(({ current }) => (current.key === key ? { current: { ...current, ...change(current) } } : {}));
+}
+
+function updateEntries(conversationKey, entryKeys, change) {
+  updateConversation(conversationKey, ({ entries }) => ({
+    entries: entries.map((e) => (entryKeys.includes(e.key) ? { ...e, ...change(e) } : e)),
+  }));
 }
 
 function startNewConversation() {
   openSequence += 1;
-  current = newConversation();
-  renderConversation();
-}
-
-function renderConversation() {
-  if (!pane) return;
-  renderFigure();
-  title.textContent = current.title ?? "新しい会話";
-  title.title = title.textContent;
-  nodes = new WeakMap();
-  log.replaceChildren();
-  current.entries.forEach(appendEntry);
-
-  // 続けられない会話は読むだけにする
-  let reason = null;
-  if (current.archived) {
-    reason = "アーカイブした会話です。続けるには、会話一覧で元に戻してください";
-  } else if (current.assistant && !current.assistant.available) {
-    reason = `アシスタント(assistants/${current.assistant.folder})を読み込めないため、読み取り専用になります`;
-  }
-  notice.hidden = !reason;
-  notice.textContent = reason ?? "";
-  input.disabled = !!reason;
-  updateSending();
-  scrollToBottom();
-}
-
-function renderFigure() {
-  const assistant = currentAssistant();
-  const folder = assistant?.folder ?? "";
-  // 同じ相手なら作り直さず、ちらつきを防ぐ
-  if (folder && figure.dataset.folder === folder) return;
-  figure.dataset.folder = folder;
-  figure.replaceChildren(...(assistant ? [buildPortrait(assistant)] : []));
-}
-
-// 立ち絵。画像がなければ仮の表示にする
-function buildPortrait(assistant) {
-  const img = document.createElement("img");
-  img.className = "portrait";
-  img.alt = "";
-  img.hidden = true;
-  img.addEventListener("load", () => {
-    img.hidden = false;
-  });
-  img.addEventListener("error", () => {
-    img.replaceWith(buildPlaceholder(assistant.name));
-  });
-  img.src = `/api/assistants/${encodeURIComponent(assistant.folder)}/portraits/neutral`;
-  return img;
-}
-
-function buildPlaceholder(name) {
-  const box = document.createElement("div");
-  box.className = "portrait-placeholder";
-  box.innerHTML = `
-    <svg viewBox="0 0 100 140" aria-hidden="true">
-      <circle cx="50" cy="38" r="24"/>
-      <path d="M8 140 C8 96 26 74 50 74 C74 74 92 96 92 140 Z"/>
-    </svg>`;
-  const caption = document.createElement("p");
-  caption.className = "portrait-name";
-  caption.textContent = name;
-  box.append(caption);
-  return box;
+  store.set({ current: newConversation() });
 }
 
 async function loadAssistant() {
-  if (defaultAssistant !== null) return;
+  if (store.get().defaultAssistant !== null) return;
   try {
-    defaultAssistant = await api("GET", "/api/assistant");
+    store.set({ defaultAssistant: await api("GET", "/api/assistant") });
   } catch {
-    return;
-  }
-  // 相手の読み込みを待たずに描いた部分を埋める
-  if (!pane || current.assistant) return;
-  renderFigure();
-  log.querySelectorAll(".chat-speaker").forEach((el) => {
-    el.textContent = defaultAssistant.name;
-  });
-}
-
-function openList() {
-  showingList = true;
-  historyView?.remove();
-  historyView = buildHistory({
-    isBusy: () => sending,
-    onBack: closeList,
-    onOpen: openConversation,
-    onChanged: applyChange,
-    onDeleted: (id) => {
-      if (current.id === id) startNewConversation();
-    },
-  });
-  chatView.hidden = true;
-  chatView.after(historyView);
-}
-
-function closeList() {
-  showingList = false;
-  historyView?.remove();
-  historyView = null;
-  if (chatView) {
-    chatView.hidden = false;
-    scrollToBottom();
+    // 次に切り替えたときに読み直す
   }
 }
 
 // 一覧で開いた会話を表示する。失敗したら例外を投げる(一覧がエラーを表示する)
 async function openConversation(id) {
-  if (sending) return;
+  if (store.get().sending) return;
   const sequence = ++openSequence;
   const data = await api("GET", `/api/conversations/${encodeURIComponent(id)}`);
-  if (sequence !== openSequence || sending) return;
+  if (sequence !== openSequence || store.get().sending) return;
   const entries = data.exchanges.flatMap((e) => {
     const failed = e.error !== null;
-    return [
-      { role: "user", text: e.user, error: null, failed, streaming: false },
-      { role: "assistant", text: e.reply, error: e.error, failed, streaming: false },
-    ];
+    return [newEntry("user", e.user, { failed }), newEntry("assistant", e.reply, { error: e.error, failed })];
   });
   const { title, assistant, archived } = data;
-  current = { id, title, assistant, archived, entries };
-  renderConversation();
-  closeList();
+  store.set({
+    current: { ...newConversation(), id, title, assistant, archived, entries },
+    showingList: false,
+  });
 }
 
 // 一覧でタイトル変更やアーカイブをした会話が表示中なら、反映する
 function applyChange(summary) {
+  const { current, sending } = store.get();
   if (current.id !== summary.id) return;
   // アーカイブした会話は表示から外す(返答中は外さず、読むだけにする)
   if (summary.archived && !current.archived && !sending) {
     startNewConversation();
     return;
   }
-  current.title = summary.title;
-  current.archived = summary.archived;
-  renderConversation();
+  updateConversation(current.key, () => ({ title: summary.title, archived: summary.archived }));
 }
 
-async function send() {
-  const text = input.value;
-  if (sending || input.disabled || !text.trim()) return;
-  input.value = "";
+function applyDelete(id) {
+  if (store.get().current.id === id) startNewConversation();
+}
 
-  const userEntry = { role: "user", text, error: null, failed: false, streaming: false };
-  const replyEntry = { role: "assistant", text: "", error: null, failed: false, streaming: true };
-  // 返答中は別の会話に切り替えられないので、最後まで同じ会話を指す
-  const conversation = current;
-  const body = { message: text, conversation_id: conversation.id };
-  conversation.entries.push(userEntry, replyEntry);
-  appendEntry(userEntry);
-  appendEntry(replyEntry);
-  scrollToBottom();
+// 発言を送り、返答を受け取る。送れたら true を返す
+function send(text) {
+  const { current, sending } = store.get();
+  if (sending || readOnlyReason(current) || !text.trim()) return false;
+  receiveReply(current, text);
+  return true;
+}
 
-  sending = true;
-  updateSending();
+async function receiveReply(conversation, text) {
+  const { key } = conversation;
+  const user = newEntry("user", text);
+  const reply = newEntry("assistant", "", { streaming: true });
+  store.set({ sending: true });
+  updateConversation(key, ({ entries }) => ({ entries: [...entries, user, reply] }));
+
   let result = {};
+  let error = null;
   try {
-    result = await streamReply(body, (delta) => {
-      replyEntry.text += delta;
-      updateEntry(replyEntry);
+    result = await streamChat({ message: text, conversation_id: conversation.id }, (delta) => {
+      updateEntries(key, [reply.key], (e) => ({ text: e.text + delta }));
     });
-    if (result.type === "error") throw new Error(result.message);
-  } catch (error) {
-    // 失敗した往復は次から送らず、続けて会話できるようにする
-    replyEntry.error = error.message;
-    userEntry.failed = replyEntry.failed = true;
+    if (result.type === "error") error = result.message;
+  } catch (e) {
+    error = e.message;
   }
-  replyEntry.streaming = false;
-  updateEntry(replyEntry);
+  // 失敗した往復は次から送らず、続けて会話できるようにする(保存の失敗は返答の失敗にしない)
+  const failed = error !== null;
+  if (result.save_error) {
+    error = [error, `保存できませんでした: ${result.save_error}`].filter(Boolean).join("\n");
+  }
+  updateEntries(key, [reply.key], () => ({ streaming: false, error }));
+  if (failed) updateEntries(key, [user.key, reply.key], () => ({ failed: true }));
+
   if (result.conversation_id) {
-    conversation.id = result.conversation_id;
+    const id = result.conversation_id;
+    updateConversation(key, () => ({ id }));
     // 一覧と同じタイトルを表示する(取得できなくても会話は続けられる)
     try {
-      const url = `/api/conversations/${encodeURIComponent(conversation.id)}`;
-      conversation.title = (await api("GET", url)).title;
+      const { title } = await api("GET", `/api/conversations/${encodeURIComponent(id)}`);
+      updateConversation(key, () => ({ title }));
     } catch {
       // 次に開いたときに表示される
     }
   }
-  if (result.save_error) {
-    replyEntry.error = [replyEntry.error, `保存できませんでした: ${result.save_error}`]
-      .filter(Boolean)
-      .join("\n");
-    updateEntry(replyEntry);
-  }
-  sending = false;
-  if (title && current === conversation) {
-    title.textContent = conversation.title ?? "新しい会話";
-    title.title = title.textContent;
-  }
-  updateSending();
-  input?.focus();
+  store.set({ sending: false });
 }
 
-// 返答を受け取り、断片ごとに onDelta を呼ぶ。最後に届く done か error の行を返す。
-// 最後まで受け取れなければ、会話欄に出す文言で例外を投げる
-async function streamReply(body, onDelta) {
-  let response;
-  try {
-    response = await fetch("/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new Error("サーバーに接続できません");
+// ---- 部品 ----
+
+function Companion() {
+  const { current, defaultAssistant, sending, showingList } = useStore(store);
+  const assistant = current.assistant ?? defaultAssistant;
+  return html`
+    <section class="panel companion">
+      <div class="companion-figure">
+        ${assistant && html`<${Portrait} key=${assistant.folder} assistant=${assistant} />`}
+      </div>
+      <div class="companion-chat">
+        <${ChatView}
+          hidden=${showingList}
+          conversation=${current}
+          speaker=${assistant?.name ?? ""}
+          sending=${sending}
+        />
+        ${showingList &&
+        html`<${History}
+          busy=${sending}
+          onBack=${() => store.set({ showingList: false })}
+          onOpen=${openConversation}
+          onChanged=${applyChange}
+          onDeleted=${applyDelete}
+        />`}
+      </div>
+    </section>
+  `;
+}
+
+// 立ち絵。画像がなければ仮の表示にする(相手が変わると key で作り直す)
+function Portrait({ assistant }) {
+  const [status, setStatus] = useState("loading");
+  if (status === "error") {
+    return html`
+      <div class="portrait-placeholder">
+        <svg viewBox="0 0 100 140" aria-hidden="true">
+          <circle cx="50" cy="38" r="24" />
+          <path d="M8 140 C8 96 26 74 50 74 C74 74 92 96 92 140 Z" />
+        </svg>
+        <p class="portrait-name">${assistant.name}</p>
+      </div>
+    `;
   }
-  if (!response.ok) {
-    throw new Error(await errorMessage(response));
+  return html`
+    <img
+      class="portrait"
+      alt=""
+      hidden=${status !== "loaded"}
+      src=${`/api/assistants/${encodeURIComponent(assistant.folder)}/portraits/neutral`}
+      onLoad=${() => setStatus("loaded")}
+      onError=${() => setStatus("error")}
+    />
+  `;
+}
+
+function ChatView({ hidden, conversation, speaker, sending }) {
+  const [text, setText] = useState("");
+  const input = useRef(null);
+  const wasSending = useRef(sending);
+  const reason = readOnlyReason(conversation);
+  const title = conversation.title ?? "新しい会話";
+
+  // 返答を受け取り終えたら、続けて入力できるようにする
+  useEffect(() => {
+    if (wasSending.current && !sending) input.current?.focus();
+    wasSending.current = sending;
+  }, [sending]);
+
+  function submit() {
+    if (send(text)) setText("");
   }
 
-  // 1 行に 1 件の JSON が届く
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  for (;;) {
-    let chunk;
-    try {
-      chunk = await reader.read();
-    } catch {
-      throw new Error("通信が途中で切れました");
+  return html`
+    <div class="chat-view" hidden=${hidden}>
+      <div class="chat-header">
+        <button type="button" onClick=${() => store.set({ showingList: true })}>会話一覧</button>
+        <span class="chat-title" title=${title}>${title}</span>
+        <button
+          type="button"
+          disabled=${sending}
+          onClick=${() => {
+            startNewConversation();
+            input.current.focus();
+          }}
+        >
+          新しい会話
+        </button>
+      </div>
+      <${ChatLog} conversation=${conversation} speaker=${speaker} visible=${!hidden} />
+      <p class="muted chat-notice" hidden=${!reason}>${reason ?? ""}</p>
+      <form
+        class="chat-form"
+        onSubmit=${(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <textarea
+          ref=${input}
+          rows="2"
+          placeholder="メッセージ(Enter で送信、Shift+Enter で改行)"
+          disabled=${!!reason}
+          value=${text}
+          onInput=${(event) => setText(event.currentTarget.value)}
+          onKeyDown=${(event) => {
+            // 日本語入力の変換確定の Enter では送らない
+            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        ></textarea>
+        <button type="submit" disabled=${sending || !!reason}>送信</button>
+      </form>
+    </div>
+  `;
+}
+
+function ChatLog({ conversation, speaker, visible }) {
+  const log = useRef(null);
+  // 末尾を見ているか。読み返しているときは勝手にスクロールしない
+  const atBottom = useRef(true);
+  const shown = useRef({ key: null, visible: false });
+
+  useLayoutEffect(() => {
+    // 別の会話を開いたときや、一覧から戻ったときは末尾を表示する
+    if (shown.current.key !== conversation.key || (visible && !shown.current.visible)) {
+      atBottom.current = true;
     }
-    if (chunk.done) break;
-    buffer += chunk.value;
-    let newline;
-    while ((newline = buffer.indexOf("\n")) >= 0) {
-      const line = buffer.slice(0, newline);
-      buffer = buffer.slice(newline + 1);
-      if (!line.trim()) continue;
-      let event;
-      try {
-        event = JSON.parse(line);
-      } catch {
-        throw new Error("サーバーの応答を読み取れませんでした");
-      }
-      if (event.type === "delta") onDelta(event.text);
-      else if (event.type === "error" || event.type === "done") return event;
-    }
+    shown.current = { key: conversation.key, visible };
+    if (atBottom.current) log.current.scrollTop = log.current.scrollHeight;
+  });
+
+  function onScroll() {
+    const el = log.current;
+    atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
   }
-  throw new Error("通信が途中で切れました");
+
+  return html`
+    <ol class="chat-log" ref=${log} onScroll=${onScroll}>
+      ${conversation.entries.map(
+        (entry) => html`<${Entry} key=${entry.key} entry=${entry} speaker=${speaker} />`,
+      )}
+    </ol>
+  `;
 }
 
-function appendEntry(entry) {
-  if (!log) return;
-  const item = document.createElement("li");
-  item.className = `chat-entry chat-${entry.role}`;
-  if (entry.role === "assistant") {
-    const speaker = document.createElement("div");
-    speaker.className = "chat-speaker";
-    speaker.textContent = currentAssistant()?.name ?? "";
-    item.append(speaker);
-  }
-  const bubble = document.createElement("div");
-  bubble.className = "chat-bubble";
-  const error = document.createElement("p");
-  error.className = "error";
-  item.append(bubble, error);
-  log.append(item);
-  nodes.set(entry, { item, bubble, error });
-  renderEntry(entry);
-}
-
-function updateEntry(entry) {
-  if (!nodes.has(entry)) return;
-  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  renderEntry(entry);
-  // 読み返しているときは勝手にスクロールしない
-  if (nearBottom) scrollToBottom();
-}
-
-function renderEntry(entry) {
-  const { item, bubble, error } = nodes.get(entry);
-  bubble.textContent = entry.text || (entry.streaming ? "…" : "");
-  bubble.hidden = !entry.text && !entry.streaming;
-  item.classList.toggle("chat-failed", entry.failed);
-  error.hidden = !entry.error;
-  error.textContent = entry.error ?? "";
-}
-
-function updateSending() {
-  if (!sendButton) return;
-  sendButton.disabled = sending || input.disabled;
-  newButton.disabled = sending;
-}
-
-function button(label, onClick) {
-  const el = document.createElement("button");
-  el.type = "button";
-  el.textContent = label;
-  el.addEventListener("click", onClick);
-  return el;
-}
-
-function scrollToBottom() {
-  if (log) log.scrollTop = log.scrollHeight;
+function Entry({ entry, speaker }) {
+  const className = `chat-entry chat-${entry.role}${entry.failed ? " chat-failed" : ""}`;
+  return html`
+    <li class=${className}>
+      ${entry.role === "assistant" && html`<div class="chat-speaker">${speaker}</div>`}
+      <div class="chat-bubble" hidden=${!entry.text && !entry.streaming}>
+        ${entry.text || (entry.streaming ? "…" : "")}
+      </div>
+      <p class="error" hidden=${!entry.error}>${entry.error ?? ""}</p>
+    </li>
+  `;
 }

@@ -26,7 +26,7 @@
 - アプリ本体は OS 非依存にし、Docker 内でも動くようにする。Docker 構成ファイルは用意しない
   - OS 依存の処理を入れるときは、事前にユーザーの承諾を得る
 - Python(FastAPI)。パッケージ管理は uv
-- フロントエンドはビルド工程を持たない HTML + JavaScript
+- フロントエンドはビルド工程を持たない HTML + JavaScript。部品は Preact + htm(`static/vendor/` に同梱)で書く
 - 報告・コメント・ドキュメントは日本語
 
 ## テスト

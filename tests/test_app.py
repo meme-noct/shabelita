@@ -1,5 +1,6 @@
 """app モジュールのテスト: 組み立てたアプリが画面を配信し、許可リストの確認が効くか確かめる。"""
 
+import json
 import re
 from dataclasses import replace
 
@@ -65,12 +66,28 @@ def test_api_docs_are_disabled(config, assistant):
         "/panel.js",
         "/companion.js",
         "/history.js",
+        "/ui.js",
+        "/vendor/preact.js",
+        "/vendor/preact-hooks.js",
+        "/vendor/htm.js",
     ],
 )
 def test_screen_assets_are_served(config, assistant, path):
     """画面に必要なファイルが配信される。"""
     client = TestClient(create_app(config, assistant), base_url="http://localhost")
     assert client.get(path).status_code == 200
+
+
+def test_import_map_points_to_bundled_files(config, assistant):
+    """import map で名前を付けたライブラリが、同梱したファイルとして配信される。"""
+    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    page = client.get("/").text
+    found = re.search(r'<script type="importmap">(.*?)</script>', page, re.DOTALL)
+    assert found
+    imports = json.loads(found.group(1))["imports"]
+    assert imports
+    for url in imports.values():
+        assert client.get(url).status_code == 200, url
 
 
 def test_index_reveals_nothing_in_normal_mode(config, assistant):
@@ -85,8 +102,10 @@ def test_screen_does_not_load_external_resources():
     """画面は外部のサイトからファイルを読み込まず、ネットワークなしでも表示できる。"""
     # SVG の名前空間の宣言は通信しないので除く
     external = re.compile(r"https?://(?!www\.w3\.org/)")
+    # 同梱ライブラリのライセンスや説明など、画面が読み込まないファイルは対象外
+    loaded = {".html", ".js", ".css", ".svg"}
     for path in STATIC_DIR.rglob("*"):
-        if path.is_file():
+        if path.is_file() and path.suffix in loaded:
             assert not external.search(path.read_text(encoding="utf-8")), path.name
 
 

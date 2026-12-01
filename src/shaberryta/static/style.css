@@ -242,6 +242,11 @@ html[data-mode="companion"] .layout {
   font-size: 0.875rem;
 }
 
+/* 表示部分を描く場所。それ自体は箱を作らず、中身をグリッドの列として並べる */
+.companion-root {
+  display: contents;
+}
+
 /* うちの子モードの表示部分。画面の高さに収め、会話欄の中だけをスクロールさせる */
 .companion {
   position: sticky;
