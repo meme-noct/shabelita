@@ -26,6 +26,8 @@ const store = createStore({
   defaultAssistant: null, // 新しい会話の相手
   sending: false,
   showingList: false,
+  // 画面の配置。null は既定の大きさ(通常モードへ戻っても保つ)
+  layout: { width: null, figureHeight: null, figureOpen: true },
 });
 
 let openSequence = 0; // 会話を開く操作が重なったとき、最後のものだけを反映する
@@ -167,14 +169,82 @@ async function receiveReply(conversation, text) {
 
 // ---- 部品 ----
 
+const setLayout = (change) => store.set(({ layout }) => ({ layout: { ...layout, ...change } }));
+const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
+
+// 掴んで動かせる境界線。axis が "x" なら列の幅、"y" なら立ち絵の高さを変える
+function Splitter({ axis, label, start, onResize, children }) {
+  const drag = useRef(null);
+  const pos = (e) => (axis === "x" ? e.clientX : e.clientY);
+  return html`
+    <div
+      class=${`splitter splitter-${axis}`}
+      role="separator"
+      aria-orientation=${axis === "x" ? "vertical" : "horizontal"}
+      aria-label=${label}
+      tabindex="0"
+      onPointerDown=${(e) => {
+        if (e.target.closest("button")) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = { from: pos(e), value: start(e.currentTarget) };
+      }}
+      onPointerMove=${(e) => {
+        if (drag.current) onResize(drag.current.value, pos(e) - drag.current.from, e.currentTarget);
+      }}
+      onPointerUp=${() => (drag.current = null)}
+      onPointerCancel=${() => (drag.current = null)}
+      onKeyDown=${(e) => {
+        const keys = axis === "x" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+        const i = keys.indexOf(e.key);
+        if (i < 0) return;
+        e.preventDefault();
+        onResize(start(e.currentTarget), (i === 0 ? -1 : 1) * 24, e.currentTarget);
+      }}
+    >
+      ${children}
+    </div>
+  `;
+}
+
 function Companion() {
-  const { current, defaultAssistant, sending, showingList } = useStore(store);
+  const { current, defaultAssistant, sending, showingList, layout } = useStore(store);
   const assistant = current.assistant ?? defaultAssistant;
+
+  // 列の幅は、グリッドを持つ親の変数で渡す(戻るときに外す)
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (layout.width) root.style.setProperty("--companion-width", `${layout.width}px`);
+    return () => root.style.removeProperty("--companion-width");
+  }, [layout.width]);
+
   return html`
     <section class="panel companion">
-      <div class="companion-figure">
+      <${Splitter}
+        axis="x"
+        label="会話欄の幅を変える"
+        start=${(el) => el.parentElement.offsetWidth}
+        onResize=${(value, delta) =>
+          setLayout({ width: clamp(value - delta, 320, window.innerWidth - 520) })}
+      />
+      ${layout.figureOpen &&
+      html`<div
+        class="companion-figure"
+        style=${layout.figureHeight ? { flex: `0 0 ${layout.figureHeight}px` } : null}
+      >
         ${assistant && html`<${Portrait} key=${assistant.folder} assistant=${assistant} />`}
-      </div>
+      </div>`}
+      <${Splitter}
+        axis="y"
+        label="立ち絵の高さを変える"
+        start=${(el) => el.previousElementSibling?.offsetHeight ?? 0}
+        onResize=${(value, delta, el) =>
+          layout.figureOpen &&
+          setLayout({ figureHeight: clamp(value + delta, 80, el.parentElement.offsetHeight - 260) })}
+      >
+        <button type="button" aria-expanded=${layout.figureOpen} onClick=${() => setLayout({ figureOpen: !layout.figureOpen })}>
+          ${layout.figureOpen ? "▲ 立ち絵をたたむ" : "▼ 立ち絵を開く"}
+        </button>
+      <//>
       <div class="companion-chat">
         <${ChatView}
           hidden=${showingList}

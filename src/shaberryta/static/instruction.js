@@ -58,20 +58,21 @@ export function Instruction() {
   }, []);
 
   return html`
+    <details class="instruction">
+    <summary class="instruction-label">
+      追加システムプロンプト
+      <span class="muted" role="status">${dirty ? "(未保存の変更があります)" : ""}</span>
+    </summary>
     <form
-      class="instruction"
+      class="instruction-form"
       onSubmit=${(event) => {
         event.preventDefault();
         save();
       }}
     >
-      <label class="instruction-label" for="extra-prompt">
-        追加システムプロンプト
-        <span class="muted" role="status">${dirty ? "(未保存の変更があります)" : ""}</span>
-      </label>
       <div class="instruction-row">
         <textarea
-          id="extra-prompt"
+          aria-label="追加システムプロンプト"
           rows="2"
           placeholder="システムプロンプトの末尾に付け足す内容"
           disabled=${saved === null}
@@ -82,5 +83,6 @@ export function Instruction() {
       </div>
       <p class="error" hidden=${!error}>${error ?? ""}</p>
     </form>
+    </details>
   `;
 }

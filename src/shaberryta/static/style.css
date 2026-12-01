@@ -128,7 +128,7 @@ textarea {
 }
 
 html[data-mode="companion"] .layout {
-  grid-template-columns: minmax(200px, 1fr) minmax(280px, 1.5fr) minmax(320px, 1.5fr);
+  grid-template-columns: minmax(200px, 1fr) minmax(280px, 1.5fr) var(--companion-width, minmax(320px, 1.5fr));
 }
 
 .panel {
@@ -293,12 +293,51 @@ html[data-mode="companion"] .layout {
   margin: 8px 0 0;
 }
 
+/* 境界線(幅・高さを変える) */
+.splitter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.splitter:hover,
+.splitter:focus-visible {
+  background: var(--control-hover);
+  outline: none;
+}
+
+.splitter-x {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.splitter-y {
+  flex: none;
+  padding: 2px 0;
+  border-top: 1px solid var(--border);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.splitter-y button {
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
 .companion-chat {
   flex: 1 1 45%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  border-top: 1px solid var(--border);
   padding: 12px 14px;
 }
 
@@ -429,9 +468,9 @@ textarea:disabled {
 }
 
 .instruction-label {
-  display: block;
   margin-bottom: 4px;
   font-size: 0.875rem;
+  cursor: pointer;
 }
 
 .instruction-row {
