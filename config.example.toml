@@ -5,3 +5,7 @@
 # 既定の localhost / 127.0.0.1 / ::1 に加えて許可するホスト名(Host / Origin ヘッダーで確認する)
 # 例: allowed_hosts = ["my-pc.local"]
 allowed_hosts = []
+
+[storage]
+# メモなどプログラムが書き込むデータの置き場所(相対パスは起動したフォルダから)
+data_dir = "data"

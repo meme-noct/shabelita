@@ -505,6 +505,7 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -519,6 +520,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "pyyaml", specifier = ">=6.0.4" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.55.0" },
 ]
 

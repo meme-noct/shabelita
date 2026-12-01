@@ -28,6 +28,12 @@ def test_allowed_hosts_are_read():
     assert config.server.allowed_hosts == ("my-pc.local",)
 
 
+def test_data_dir_is_read():
+    """メモなどの保存先を設定で変えられる。"""
+    config = parse_config('[storage]\ndata_dir = "D:/shaberryta-data"\n')
+    assert config.storage.data_dir == Path("D:/shaberryta-data")
+
+
 def test_empty_config_uses_defaults():
     """設定項目を省略しても既定値で動く。"""
     assert parse_config("") == Config()
@@ -38,6 +44,9 @@ def test_empty_config_uses_defaults():
     [
         "[server\n",
         "server = 1\n",
+        "storage = 1\n",
+        '[storage]\ndata_dir = ""\n',
+        "[storage]\ndata_dir = 1\n",
         '[server]\nallowed_hosts = "my-pc.local"\n',
         "[server]\nallowed_hosts = [1]\n",
     ],

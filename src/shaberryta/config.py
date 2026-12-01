@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 DEFAULT_CONFIG_PATH = Path("config.toml")
+DEFAULT_DATA_DIR = Path("data")
 DEFAULT_LISTEN_HOST = "127.0.0.1"
 DEFAULT_LISTEN_PORT = 37283
 
@@ -28,8 +29,15 @@ class ServerConfig:
 
 
 @dataclass(frozen=True)
+class StorageConfig:
+    # メモなどプログラムが書き込むデータの置き場所
+    data_dir: Path = DEFAULT_DATA_DIR
+
+
+@dataclass(frozen=True)
 class Config:
     server: ServerConfig = field(default_factory=ServerConfig)
+    storage: StorageConfig = field(default_factory=StorageConfig)
 
 
 @dataclass(frozen=True)
@@ -48,15 +56,27 @@ def parse_config(text: str) -> Config:
     except tomllib.TOMLDecodeError as e:
         raise ConfigError(f"設定ファイルを TOML として読めません: {e}") from e
 
-    server = data.get("server", {})
-    if not isinstance(server, dict):
-        raise ConfigError("[server] はテーブルで指定してください")
-
+    server = _table(data, "server")
     allowed_hosts = server.get("allowed_hosts", [])
     if not isinstance(allowed_hosts, list) or not all(isinstance(h, str) for h in allowed_hosts):
         raise ConfigError("server.allowed_hosts は文字列の配列で指定してください")
 
-    return Config(server=ServerConfig(allowed_hosts=tuple(allowed_hosts)))
+    storage = _table(data, "storage")
+    data_dir = storage.get("data_dir", str(DEFAULT_DATA_DIR))
+    if not isinstance(data_dir, str) or not data_dir:
+        raise ConfigError("storage.data_dir は空でない文字列で指定してください")
+
+    return Config(
+        server=ServerConfig(allowed_hosts=tuple(allowed_hosts)),
+        storage=StorageConfig(data_dir=Path(data_dir)),
+    )
+
+
+def _table(data: dict, name: str) -> dict:
+    table = data.get(name, {})
+    if not isinstance(table, dict):
+        raise ConfigError(f"[{name}] はテーブルで指定してください")
+    return table
 
 
 def load_config(path: Path) -> Config:
