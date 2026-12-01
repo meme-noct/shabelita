@@ -11,7 +11,13 @@ from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from shaberryta.companion.assistant import Assistant, Assistants
-from shaberryta.companion.chat import ChatError, Message, OpenRouterClient, build_messages
+from shaberryta.companion.chat import (
+    ChatError,
+    Message,
+    OpenRouterClient,
+    build_messages,
+    history_messages,
+)
 from shaberryta.companion.portrait import EXPRESSION_PATTERN, find_portrait
 from shaberryta.config import ChatConfig
 from shaberryta.conversations.api import AssistantOut, conversation_errors
@@ -86,7 +92,7 @@ def create_companion_router(
     @router.post("/chat")
     async def post_chat(body: ChatIn) -> StreamingResponse:
         conversation, folder, assistant = resolve_partner(body.conversation_id)
-        history = conversation.history() if conversation else []
+        history = history_messages(conversation.exchanges) if conversation else []
         history.append(Message(role="user", content=body.message))
         messages = build_messages(assistant.prompt, history, chat.max_turns)
         asked_at = now_local()

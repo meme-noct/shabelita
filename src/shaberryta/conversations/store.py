@@ -15,7 +15,6 @@ from typing import Any
 
 import yaml
 
-from shaberryta.companion.chat import Message
 from shaberryta.storage import atomic_write, dump_yaml, to_datetime
 
 CONVERSATION_DIR_NAME = "chats"
@@ -74,14 +73,6 @@ class Conversation:
         if len(first) > AUTO_TITLE_LENGTH:
             return first[:AUTO_TITLE_LENGTH] + "…"
         return first or "(無題)"
-
-    def history(self) -> list[Message]:
-        """LLM へ送れる過去の会話。失敗した往復は含めない。"""
-        messages = []
-        for e in self.exchanges:
-            if e.error is None:
-                messages += [Message("user", e.user), Message("assistant", e.reply)]
-        return messages
 
     def matches(self, query: str) -> bool:
         """空白で区切った語がすべて、タイトル・相手の名前・本文のどこかにあるか。"""

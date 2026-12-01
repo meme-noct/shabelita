@@ -1,11 +1,13 @@
 """会話: LLM に送るメッセージの組み立てと、OpenRouter のストリーミング呼び出し。"""
 
 import json
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 import httpx2
+
+from shaberryta.conversations.store import Exchange
 
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 
@@ -21,6 +23,15 @@ class ChatError(Exception):
 class Message:
     role: Literal["user", "assistant"]
     content: str
+
+
+def history_messages(exchanges: Iterable[Exchange]) -> list[Message]:
+    """記録した往復から、LLM へ送れる過去の会話を作る。失敗した往復は含めない。"""
+    messages = []
+    for e in exchanges:
+        if e.error is None:
+            messages += [Message("user", e.user), Message("assistant", e.reply)]
+    return messages
 
 
 def build_messages(

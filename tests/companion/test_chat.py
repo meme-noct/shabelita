@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import UTC, datetime
 
 import httpx2
 import pytest
@@ -12,7 +13,9 @@ from shaberryta.companion.chat import (
     Message,
     OpenRouterClient,
     build_messages,
+    history_messages,
 )
+from shaberryta.conversations.store import Exchange
 
 
 def conversation(turns: int) -> list[Message]:
@@ -52,6 +55,22 @@ def collect(client: OpenRouterClient, messages: list | None = None) -> list[str]
 
 
 # --- 送る内容の組み立て ---
+
+
+def test_history_skips_failed_exchanges():
+    """再開するとき、失敗した往復は LLM へ送らない。"""
+    at = datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
+    exchanges = [
+        Exchange(at, at, "dummy/model", "一", "返答一"),
+        Exchange(at, at, "dummy/model", "失敗", "途中", "失敗"),
+        Exchange(at, at, "dummy/model", "二", "返答二"),
+    ]
+    assert history_messages(exchanges) == [
+        Message("user", "一"),
+        Message("assistant", "返答一"),
+        Message("user", "二"),
+        Message("assistant", "返答二"),
+    ]
 
 
 def test_system_prompt_comes_first():

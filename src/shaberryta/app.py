@@ -65,7 +65,9 @@ def create_app(
 
     assistants = Assistants(assistants_dir, config.assistant.folder, assistant)
     conversations = ConversationStore(config.storage.data_dir / CONVERSATION_DIR_NAME)
-    app.include_router(create_conversation_router(conversations, assistants))
+    app.include_router(
+        create_conversation_router(conversations, lambda folder: assistants.get(folder) is not None)
+    )
     app.include_router(
         create_companion_router(
             assistants, config.chat, openrouter or OpenRouterClient(api_key=None), conversations

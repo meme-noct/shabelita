@@ -1,6 +1,6 @@
 """会話の API: 一覧、検索、読み返し、タイトル変更、アーカイブ、削除。"""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Annotated
@@ -9,7 +9,6 @@ from fastapi import APIRouter, HTTPException
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field
 
-from shaberryta.companion.assistant import Assistants
 from shaberryta.conversations.store import (
     ID_PATTERN,
     Conversation,
@@ -69,7 +68,10 @@ def conversation_errors() -> Iterator[None]:
         raise HTTPException(status_code=409, detail="削除する前にアーカイブしてください") from e
 
 
-def create_conversation_router(store: ConversationStore, assistants: Assistants) -> APIRouter:
+def create_conversation_router(
+    store: ConversationStore, is_available: Callable[[str], bool]
+) -> APIRouter:
+    """is_available は、相手のフォルダ名を受け取り、その相手と会話を続けられるかを返す。"""
     router = APIRouter(prefix="/api/conversations")
 
     def summary(conversation: Conversation) -> dict:
@@ -79,7 +81,7 @@ def create_conversation_router(store: ConversationStore, assistants: Assistants)
             "assistant": AssistantOut(
                 folder=conversation.assistant,
                 name=conversation.assistant_name,
-                available=assistants.get(conversation.assistant) is not None,
+                available=is_available(conversation.assistant),
             ),
             "updated_at": conversation.updated_at,
             "archived": conversation.archived,

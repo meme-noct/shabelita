@@ -1,4 +1,4 @@
-"""パッケージ全体の構成のテスト: Python と JS のモジュールが import で循環していないか確かめる。"""
+"""パッケージ構成のテスト: モジュールやサブパッケージが import で循環していないか確かめる。"""
 
 import ast
 import re
@@ -107,6 +107,21 @@ def test_python_modules_have_no_import_cycle():
     """Python のモジュール同士が循環して、読み込み順で壊れる構成にならないこと。"""
     graph = _python_graph()
     assert "shaberryta.app" in graph
+    assert _cycles(graph) == []
+
+
+def test_subpackages_have_no_mutual_dependency():
+    """サブパッケージ同士の依存が一方向に保たれ、責務の境界が崩れないこと。"""
+
+    def package_of(module: str) -> str:
+        return ".".join(module.split(".")[:2])
+
+    graph: dict[str, set[str]] = {}
+    for module, deps in _python_graph().items():
+        package = package_of(module)
+        graph.setdefault(package, set()).update(
+            package_of(d) for d in deps if package_of(d) != package
+        )
     assert _cycles(graph) == []
 
 

@@ -5,7 +5,6 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shaberryta.companion.chat import Message
 from shaberryta.conversations.store import (
     ConversationNotArchivedError,
     ConversationNotFoundError,
@@ -58,19 +57,6 @@ def test_list_shows_recently_talked_first(store):
     store.append(first.id, exchange(2))
     store.rename(second.id, "名前を変えただけ")
     assert ids(store) == [first.id, second.id]
-
-
-def test_history_skips_failed_exchanges(store):
-    """再開するとき、失敗した往復は LLM へ送らない。"""
-    conversation = create(store, user="一", reply="返答一")
-    store.append(conversation.id, exchange(1, user="失敗", reply="途中", error="失敗"))
-    conversation = store.append(conversation.id, exchange(2, user="二", reply="返答二"))
-    assert conversation.history() == [
-        Message("user", "一"),
-        Message("assistant", "返答一"),
-        Message("user", "二"),
-        Message("assistant", "返答二"),
-    ]
 
 
 def test_title_defaults_to_first_message(store):
