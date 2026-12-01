@@ -5,6 +5,8 @@ description = "無機質なダッシュボードを装い、ボタン一つで�
 authors = [
     { name = "meme.noct", email = "117571-meme-noct@users.noreply.gitgud.io" }
 ]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.165.0",

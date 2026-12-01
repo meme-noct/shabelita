@@ -128,3 +128,13 @@ def collect(options):
 uv run pytest
 uv run ruff check
 ```
+
+## ライセンス
+
+[MIT License](LICENSE)
+
+ただし `assistants/tsubomi/`(キャラクター「御園 蕾」の設定と立ち絵)は MIT License の対象外です。
+
+- このアプリ(改変版を含む)を動かすための利用と、リポジトリの一部としてそのまま再配布することは認めます
+- それ以外の利用も、今のところ禁止しません
+- 「それ以外の利用」の扱いは、今後変更することがあります
