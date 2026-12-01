@@ -1,0 +1,201 @@
+:root {
+  --bg: #f3f4f6;
+  --panel: #ffffff;
+  --border: #d9dce1;
+  --text: #1f2933;
+  --muted: #6b7280;
+  --accent: #3b5b7d;
+  --error-bg: #fdecec;
+  --error-text: #a12626;
+  font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+}
+
+button:hover {
+  background: #eef1f4;
+}
+
+button[type="submit"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+textarea {
+  width: 100%;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  resize: vertical;
+}
+
+/* 上部のバー */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-title {
+  font-weight: 600;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.clock {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 目立たないモード切り替えボタン */
+.icon-button {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border: none;
+  background: transparent;
+  fill: #b8bec7;
+}
+
+.icon-button:hover {
+  background: transparent;
+  fill: var(--muted);
+}
+
+/* 本体のレイアウト。うちの子モードでは右に列が増える */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 1fr) minmax(320px, 2fr);
+  gap: 16px;
+  padding: 16px;
+  align-items: start;
+}
+
+html[data-mode="companion"] .layout {
+  grid-template-columns: minmax(200px, 1fr) minmax(280px, 1.5fr) minmax(320px, 1.5fr);
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.panel-title {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-body {
+  padding: 12px 14px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.error {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: var(--error-bg);
+  color: var(--error-text);
+  white-space: pre-wrap;
+}
+
+/* メモ */
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.memo-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.memo-item {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.memo-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.memo-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.memo-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.memo-actions button {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+/* うちの子モードの表示部分(中身は今後の段階で作る) */
+.companion {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 44px - 32px);
+}
+
+.companion-figure {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  color: var(--muted);
+}
+
+.companion-chat {
+  border-top: 1px solid var(--border);
+  padding: 12px 14px;
+  min-height: 160px;
+}

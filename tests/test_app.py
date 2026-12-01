@@ -1,11 +1,12 @@
 """app モジュールのテスト: 組み立てたアプリが画面を配信し、許可リストの確認が効くか確かめる。"""
 
+import re
 from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from shaberryta.app import create_app
+from shaberryta.app import STATIC_DIR, create_app
 from shaberryta.config import Config, ServerConfig, StorageConfig
 
 
@@ -42,3 +43,27 @@ def test_api_docs_are_disabled(config):
     client = TestClient(create_app(config), base_url="http://localhost")
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
+
+
+@pytest.mark.parametrize("path", ["/favicon.svg", "/style.css", "/app.js", "/memos.js"])
+def test_screen_assets_are_served(config, path):
+    """画面に必要なファイルが配信される。"""
+    client = TestClient(create_app(config), base_url="http://localhost")
+    assert client.get(path).status_code == 200
+
+
+def test_index_reveals_nothing_in_normal_mode(config):
+    """通常モードで最初に届く HTML には、ソースを覗いても分かる手がかりを入れない。"""
+    client = TestClient(create_app(config), base_url="http://localhost")
+    html = client.get("/").text
+    for word in ("うちの子", "立ち絵", "会話"):
+        assert word not in html
+
+
+def test_screen_does_not_load_external_resources():
+    """画面は外部のサイトからファイルを読み込まず、ネットワークなしでも表示できる。"""
+    # SVG の名前空間の宣言は通信しないので除く
+    external = re.compile(r"https?://(?!www\.w3\.org/)")
+    for path in STATIC_DIR.rglob("*"):
+        if path.is_file():
+            assert not external.search(path.read_text(encoding="utf-8")), path.name
