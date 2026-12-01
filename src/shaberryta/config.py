@@ -97,52 +97,36 @@ def parse_config(text: str) -> Config:
     except tomllib.TOMLDecodeError as e:
         raise ConfigError(f"設定ファイルを TOML として読めません: {e}") from e
 
-    server = _table(data, "server")
-    allowed_hosts = server.get("allowed_hosts", [])
-    if not isinstance(allowed_hosts, list) or not all(isinstance(h, str) for h in allowed_hosts):
-        raise ConfigError("server.allowed_hosts は文字列の配列で指定してください")
-
-    storage = _table(data, "storage")
-    data_dir = storage.get("data_dir", str(DEFAULT_DATA_DIR))
-    if not isinstance(data_dir, str) or not data_dir:
-        raise ConfigError("storage.data_dir は空でない文字列で指定してください")
+    allowed_hosts = _str_list(_table(data, "server"), "server.allowed_hosts", ())
+    data_dir = _non_empty_str(_table(data, "storage"), "storage.data_dir", str(DEFAULT_DATA_DIR))
 
     panel = _table(data, "panel")
-    plugins = panel.get("plugins", list(DEFAULT_PANEL_PLUGINS))
-    if not isinstance(plugins, list) or not all(isinstance(p, str) for p in plugins):
-        raise ConfigError("panel.plugins は文字列の配列で指定してください")
-    plugin_dir = panel.get("plugin_dir", str(DEFAULT_PLUGIN_DIR))
-    if not isinstance(plugin_dir, str) or not plugin_dir:
-        raise ConfigError("panel.plugin_dir は空でない文字列で指定してください")
+    plugins = _str_list(panel, "panel.plugins", DEFAULT_PANEL_PLUGINS)
+    plugin_dir = _non_empty_str(panel, "panel.plugin_dir", str(DEFAULT_PLUGIN_DIR))
 
     plugin_settings = _table(data, "plugins")
     for name, settings in plugin_settings.items():
         if not isinstance(settings, dict):
             raise ConfigError(f"[plugins.{name}] はテーブルで指定してください")
 
-    assistant = _table(data, "assistant")
-    folder = assistant.get("folder", DEFAULT_ASSISTANT_FOLDER)
+    folder = _table(data, "assistant").get("folder", DEFAULT_ASSISTANT_FOLDER)
     if not isinstance(folder, str) or not is_valid_assistant_folder(folder):
         raise ConfigError(
             "assistant.folder は assistants/ 以下のフォルダ名(英数字・_・-)で指定してください"
         )
 
     chat = _table(data, "chat")
-    model = chat.get("model", DEFAULT_CHAT_MODEL)
-    if not isinstance(model, str) or not model:
-        raise ConfigError("chat.model は空でない文字列で指定してください")
+    model = _non_empty_str(chat, "chat.model", DEFAULT_CHAT_MODEL)
     max_turns = chat.get("max_turns", DEFAULT_CHAT_MAX_TURNS)
     # TOML の true / false は Python では int の一種なので先に除く
     if isinstance(max_turns, bool) or not isinstance(max_turns, int) or max_turns < 0:
         raise ConfigError("chat.max_turns は 0 以上の整数で指定してください")
 
     return Config(
-        server=ServerConfig(allowed_hosts=tuple(allowed_hosts)),
+        server=ServerConfig(allowed_hosts=allowed_hosts),
         storage=StorageConfig(data_dir=Path(data_dir)),
         panel=PanelConfig(
-            plugins=tuple(plugins),
-            plugin_dir=Path(plugin_dir),
-            plugin_settings=plugin_settings,
+            plugins=plugins, plugin_dir=Path(plugin_dir), plugin_settings=plugin_settings
         ),
         assistant=AssistantConfig(folder=folder),
         chat=ChatConfig(model=model, max_turns=max_turns),
@@ -159,6 +143,22 @@ def _table(data: dict, name: str) -> dict:
     if not isinstance(table, dict):
         raise ConfigError(f"[{name}] はテーブルで指定してください")
     return table
+
+
+def _str_list(table: dict, name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+    """table から文字列の配列を取り出す。name は「セクション.キー」で、エラーの文言に使う。"""
+    value = table.get(name.rpartition(".")[2], list(default))
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise ConfigError(f"{name} は文字列の配列で指定してください")
+    return tuple(value)
+
+
+def _non_empty_str(table: dict, name: str, default: str) -> str:
+    """table から空でない文字列を取り出す。name は「セクション.キー」で、エラーの文言に使う。"""
+    value = table.get(name.rpartition(".")[2], default)
+    if not isinstance(value, str) or not value:
+        raise ConfigError(f"{name} は空でない文字列で指定してください")
+    return value
 
 
 def load_config(path: Path) -> Config:

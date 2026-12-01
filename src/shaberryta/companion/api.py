@@ -10,13 +10,14 @@ from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from shaberryta.companion.assistant import Assistants
+from shaberryta.companion.assistant import Assistant, Assistants
 from shaberryta.companion.chat import ChatError, Message, OpenRouterClient, build_messages
 from shaberryta.companion.portrait import EXPRESSION_PATTERN, find_portrait
 from shaberryta.config import ChatConfig
 from shaberryta.conversations.api import AssistantOut, conversation_errors
 from shaberryta.conversations.store import (
     ID_PATTERN,
+    Conversation,
     ConversationNotFoundError,
     ConversationStore,
     ConversationStoreError,
@@ -63,23 +64,28 @@ def create_companion_router(
         # 画像を差し替えたら次に表示するときに反映されるよう、毎回更新を確かめさせる
         return FileResponse(path, headers={"Cache-Control": "no-cache"})
 
+    def resolve_partner(
+        conversation_id: str | None,
+    ) -> tuple[Conversation | None, str, Assistant]:
+        """続きを話す会話(新しい会話なら None)と、話す相手のフォルダ名とアシスタントを決める。"""
+        if conversation_id is None:
+            return None, assistants.default_folder, assistants.default
+        with conversation_errors():
+            conversation = conversations.get(conversation_id)
+        if conversation.archived:
+            raise HTTPException(status_code=409, detail="アーカイブした会話は続けられません")
+        folder = conversation.assistant
+        assistant = assistants.get(folder)
+        if assistant is None:
+            raise HTTPException(
+                status_code=409,
+                detail=f"この会話のアシスタント(assistants/{folder})を読み込めません",
+            )
+        return conversation, folder, assistant
+
     @router.post("/chat")
     async def post_chat(body: ChatIn) -> StreamingResponse:
-        conversation = None
-        folder, assistant = assistants.default_folder, assistants.default
-        if body.conversation_id is not None:
-            with conversation_errors():
-                conversation = conversations.get(body.conversation_id)
-            if conversation.archived:
-                raise HTTPException(status_code=409, detail="アーカイブした会話は続けられません")
-            folder = conversation.assistant
-            assistant = assistants.get(folder)
-            if assistant is None:
-                raise HTTPException(
-                    status_code=409,
-                    detail=f"この会話のアシスタント(assistants/{folder})を読み込めません",
-                )
-
+        conversation, folder, assistant = resolve_partner(body.conversation_id)
         history = conversation.history() if conversation else []
         history.append(Message(role="user", content=body.message))
         messages = build_messages(assistant.prompt, history, chat.max_turns)
