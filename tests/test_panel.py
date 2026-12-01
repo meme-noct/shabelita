@@ -2,6 +2,7 @@
 
 import asyncio
 import textwrap
+import threading
 from datetime import UTC, datetime
 
 import pytest
@@ -269,6 +270,33 @@ def test_slow_plugin_times_out():
     plugin = Plugin(name="slow", title="slow", interval=10, collect=collect)
     result = asyncio.run(make_panel([plugin], timeout=0.01).result("slow"))
     assert "応答がありません" in result.error
+
+
+def test_hung_sync_plugin_is_not_called_again_until_it_returns():
+    """固まった同期プラグインがスレッドを増やして他の欄を巻き込まず、戻れば表示も復帰する。"""
+    release = threading.Event()
+    calls = []
+
+    def collect(options):
+        calls.append(options)
+        release.wait(5)
+        return [Item("状態", "復帰")]
+
+    clock = FakeClock()
+    plugin = Plugin(name="hung", title="hung", interval=1, collect=collect)
+    panel = make_panel([plugin], timeout=0.05, monotonic=clock)
+
+    async def main():
+        try:
+            for _ in range(3):
+                assert "応答がありません" in (await panel.result("hung")).error
+                clock.value += 1
+            assert len(calls) == 1
+        finally:
+            release.set()
+        return await panel.result("hung")
+
+    assert asyncio.run(main()).items == (Item("状態", "復帰"),)
 
 
 def test_unknown_plugin_is_key_error():

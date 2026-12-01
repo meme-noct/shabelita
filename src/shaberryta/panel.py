@@ -168,6 +168,8 @@ class Panel:
         self._now = now
         self._cache: dict[str, tuple[float, PluginResult]] = {}
         self._locks: dict[str, asyncio.Lock] = {}
+        # 同期プラグインの直近の呼び出し
+        self._running: dict[str, asyncio.Task[Any]] = {}
 
     async def result(self, name: str) -> PluginResult:
         """プラグインの最新の結果。未知の名前なら KeyError。"""
@@ -187,9 +189,9 @@ class Panel:
         try:
             if inspect.iscoroutinefunction(plugin.collect):
                 call = plugin.collect(dict(plugin.options))
+                raw = await asyncio.wait_for(call, self._timeout)
             else:
-                call = asyncio.to_thread(plugin.collect, dict(plugin.options))
-            raw = await asyncio.wait_for(call, self._timeout)
+                raw = await self._collect_in_thread(plugin)
             items = _validate_items(raw)
         except TimeoutError:
             return PluginResult(
@@ -199,6 +201,22 @@ class Panel:
             logger.exception("プラグイン %s の実行に失敗しました", plugin.name)
             return PluginResult(error=_describe(e), updated_at=self._now())
         return PluginResult(items=items, updated_at=self._now())
+
+    async def _collect_in_thread(self, plugin: Plugin) -> Any:
+        """同期関数の collect を別スレッドで呼ぶ。時間内に終わらなければ TimeoutError。
+
+        スレッドは外から止められないので、前の呼び出しが終わっていなければ新しく呼ばずに
+        その完了を待つ。固まったプラグインがスレッドを使い切るのを防ぐため。
+        """
+        task = self._running.get(plugin.name)
+        if task is None or task.done():
+            call = asyncio.to_thread(plugin.collect, dict(plugin.options))
+            task = self._running[plugin.name] = asyncio.create_task(call)
+        # wait_for と違い、wait は時間切れでもタスクを取り消さないので、実行中かどうかを追える
+        done, _ = await asyncio.wait({task}, timeout=self._timeout)
+        if not done:
+            raise TimeoutError
+        return task.result()
 
 
 def _validate_items(raw: Any) -> tuple[Item, ...]:
