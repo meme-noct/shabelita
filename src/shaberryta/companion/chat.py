@@ -73,12 +73,25 @@ class OpenRouterClient:
         # テストでは通信の代わりにモックの transport を渡す
         self.transport = transport
 
-    async def stream_chat(self, model: str, messages: list[dict[str, str]]) -> AsyncIterator[str]:
-        """返答の断片を生成された順に返す。失敗したら ChatError を送出する。"""
+    async def stream_chat(
+        self,
+        model: str,
+        messages: list[dict[str, str]],
+        *,
+        repeat_penalty: float | None = None,
+    ) -> AsyncIterator[str]:
+        """返答の断片を生成された順に返す。失敗したら ChatError を送出する。
+
+        repeat_penalty が None のときは、リクエストに含めずモデルの既定に任せる。
+        """
         if not self.api_key:
             raise ChatError(
                 "OpenRouter の API キーが設定されていません(.env の OPENROUTER_API_KEY)"
             )
+
+        payload: dict = {"model": model, "messages": messages, "stream": True}
+        if repeat_penalty is not None:
+            payload["repeat_penalty"] = repeat_penalty
 
         received = False
         try:
@@ -88,7 +101,7 @@ class OpenRouterClient:
                     "POST",
                     OPENROUTER_CHAT_URL,
                     headers={"Authorization": f"Bearer {self.api_key}"},
-                    json={"model": model, "messages": messages, "stream": True},
+                    json=payload,
                 ) as response,
             ):
                 if response.status_code != 200:
