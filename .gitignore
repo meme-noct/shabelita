@@ -1,0 +1,13 @@
+# 秘密情報と個人の設定・データ
+.env
+config.toml
+data/
+CLAUDE.local.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/

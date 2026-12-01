@@ -1,0 +1,25 @@
+"""FastAPI アプリの組み立て。"""
+
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from shaberryta.config import Config
+from shaberryta.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+def create_app(config: Config) -> FastAPI:
+    # API ドキュメントは外部 CDN を読みに行くため無効にする
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+    app.add_middleware(
+        HostOriginGuard,
+        allowed_hosts=(*DEFAULT_ALLOWED_HOSTS, *config.server.allowed_hosts),
+    )
+
+    # API のルートはこれより前に登録する(静的ファイルは "/" 以下をすべて受けるため)
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
+    return app

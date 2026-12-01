@@ -1,0 +1,37 @@
+[project]
+name = "shaberryta"
+version = "0.1.0"
+description = "業務ダッシュボードを装い、ボタン一つでうちの子キャラクターと会話できる Web アプリ"
+authors = [
+    { name = "meme.noct", email = "117571-meme-noct@users.noreply.gitgud.io" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.165.0",
+    "python-dotenv>=1.2.4",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[project.scripts]
+shaberryta = "shaberryta.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.17.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]

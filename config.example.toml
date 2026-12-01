@@ -1,0 +1,7 @@
+# しゃべりーたの設定の見本。config.toml にコピーして編集する(config.toml は git に入れない)。
+# 設定ファイルがない場合は既定値で動く。
+
+[server]
+# 既定の localhost / 127.0.0.1 / ::1 に加えて許可するホスト名(Host / Origin ヘッダーで確認する)
+# 例: allowed_hosts = ["my-pc.local"]
+allowed_hosts = []
