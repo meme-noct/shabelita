@@ -20,7 +20,7 @@ DEFAULT_ASSISTANT_FOLDER = "tsubomi"
 _ASSISTANT_FOLDER_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 # OpenRouter のモデル ID。既定は OpenRouter がモデルを自動で選ぶもの
 DEFAULT_CHAT_MODEL = "openrouter/auto"
-DEFAULT_CHAT_MAX_TURNS = 10
+DEFAULT_CHAT_MAX_TURNS = 100
 DEFAULT_LISTEN_HOST = "127.0.0.1"
 DEFAULT_LISTEN_PORT = 37283
 
