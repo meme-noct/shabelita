@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import STATIC_DIR, create_app
-from shaberryta.assistant import Assistant
+from shaberryta.companion.assistant import Assistant
 from shaberryta.config import Config, PanelConfig, ServerConfig, StorageConfig
 
 

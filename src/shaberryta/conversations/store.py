@@ -15,7 +15,7 @@ from typing import Any
 
 import yaml
 
-from shaberryta.chat import Message
+from shaberryta.companion.chat import Message
 from shaberryta.storage import atomic_write, dump_yaml, to_datetime
 
 CONVERSATION_DIR_NAME = "chats"

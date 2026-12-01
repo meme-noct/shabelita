@@ -7,8 +7,8 @@ import uvicorn
 from dotenv import load_dotenv
 
 from shaberryta.app import create_app
-from shaberryta.assistant import ASSISTANTS_DIR, load_assistant
-from shaberryta.chat import OpenRouterClient
+from shaberryta.companion.assistant import ASSISTANTS_DIR, load_assistant
+from shaberryta.companion.chat import OpenRouterClient
 from shaberryta.config import ConfigError, load_config, load_runtime_settings
 
 

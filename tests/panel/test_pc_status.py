@@ -1,4 +1,4 @@
-"""plugins.pc_status モジュールのテスト: PC の使用状況を読みやすい形で表示できるか確かめる。"""
+"""panel.plugins.pc_status モジュールのテスト: PC の使用状況を読みやすく表示できるか確かめる。"""
 
 from collections import namedtuple
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from shaberryta.panel import Item
-from shaberryta.plugins import pc_status
+from shaberryta.panel.plugins import pc_status
 
 GIB = 1024**3
 Memory = namedtuple("Memory", "total available")

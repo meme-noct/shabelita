@@ -10,18 +10,18 @@ from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from shaberryta.assistant import Assistants
-from shaberryta.chat import ChatError, Message, OpenRouterClient, build_messages
+from shaberryta.companion.assistant import Assistants
+from shaberryta.companion.chat import ChatError, Message, OpenRouterClient, build_messages
+from shaberryta.companion.portrait import EXPRESSION_PATTERN, find_portrait
 from shaberryta.config import ChatConfig
-from shaberryta.conversation_api import AssistantOut, conversation_errors
-from shaberryta.conversations import (
+from shaberryta.conversations.api import AssistantOut, conversation_errors
+from shaberryta.conversations.store import (
     ID_PATTERN,
     ConversationNotFoundError,
     ConversationStore,
     ConversationStoreError,
     Exchange,
 )
-from shaberryta.portrait import EXPRESSION_PATTERN, find_portrait
 from shaberryta.storage import now_local
 
 logger = logging.getLogger(__name__)

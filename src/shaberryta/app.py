@@ -6,20 +6,20 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from shaberryta.assistant import ASSISTANTS_DIR, Assistant, Assistants
-from shaberryta.chat import OpenRouterClient
-from shaberryta.companion_api import create_companion_router
+from shaberryta.companion.api import create_companion_router
+from shaberryta.companion.assistant import ASSISTANTS_DIR, Assistant, Assistants
+from shaberryta.companion.chat import OpenRouterClient
 from shaberryta.config import Config
-from shaberryta.conversation_api import create_conversation_router
-from shaberryta.conversations import (
+from shaberryta.conversations.api import create_conversation_router
+from shaberryta.conversations.store import (
     CONVERSATION_DIR_NAME,
     ConversationStore,
     ConversationStoreError,
 )
-from shaberryta.memo_api import create_memo_router
-from shaberryta.memos import MEMO_FILE_NAME, MemoStore, MemoStoreError
-from shaberryta.panel import Panel, load_plugins
-from shaberryta.panel_api import create_panel_router
+from shaberryta.memos.api import create_memo_router
+from shaberryta.memos.store import MEMO_FILE_NAME, MemoStore, MemoStoreError
+from shaberryta.panel.api import create_panel_router
+from shaberryta.panel.core import Panel, load_plugins
 from shaberryta.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
 
 STATIC_DIR = Path(__file__).parent / "static"

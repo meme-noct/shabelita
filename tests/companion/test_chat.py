@@ -1,4 +1,4 @@
-"""chat モジュールのテスト: LLM へ送る内容の組み立てと、OpenRouter の応答の読み取りを確かめる。"""
+"""companion.chat モジュールのテスト: LLM への送信内容の組み立てと応答の解釈を確かめる。"""
 
 import asyncio
 import json
@@ -6,7 +6,7 @@ import json
 import httpx2
 import pytest
 
-from shaberryta.chat import (
+from shaberryta.companion.chat import (
     OPENROUTER_CHAT_URL,
     ChatError,
     Message,

@@ -1,4 +1,4 @@
-"""panel_api モジュールのテスト: 画面が情報パネルのプラグイン一覧と結果を受け取れるか確かめる。"""
+"""panel.api モジュールのテスト: 画面が情報パネルのプラグイン一覧と結果を受け取れるか確かめる。"""
 
 import textwrap
 
@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.assistant import Assistant
+from shaberryta.companion.assistant import Assistant
 from shaberryta.config import Config, PanelConfig, StorageConfig
 
 PLUGINS = {

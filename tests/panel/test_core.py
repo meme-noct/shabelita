@@ -1,4 +1,4 @@
-"""panel モジュールのテスト: プラグインの読み込み・結果の使い回し・失敗の分離を確かめる。"""
+"""panel.core モジュールのテスト: プラグインの読み込み・結果の使い回し・失敗の分離を確かめる。"""
 
 import asyncio
 import textwrap
@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from shaberryta.panel import (
+from shaberryta.panel.core import (
     FALLBACK_INTERVAL,
     MIN_INTERVAL,
     Item,

@@ -1,4 +1,4 @@
-"""memos モジュールのテスト: メモを YAML に安全に保存し、人が読み書きできる形を保てるか確かめる。"""
+"""memos.store モジュールのテスト: メモを YAML へ安全に保存し、人が読み書きできるか確かめる。"""
 
 import itertools
 import uuid
@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import yaml
 
-from shaberryta.memos import MemoNotFoundError, MemoStore, MemoStoreError
+from shaberryta.memos.store import MemoNotFoundError, MemoStore, MemoStoreError
 
 BASE_TIME = datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
 

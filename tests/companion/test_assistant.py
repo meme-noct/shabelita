@@ -1,14 +1,14 @@
-"""assistant モジュールのテスト: アシスタントの人格をフォルダから読めるか確かめる。"""
+"""companion.assistant モジュールのテスト: アシスタントの人格をフォルダから読めるか確かめる。"""
 
 from pathlib import Path
 
 import pytest
 
-from shaberryta.assistant import Assistant, Assistants, load_assistant
+from shaberryta.companion.assistant import Assistant, Assistants, load_assistant
+from shaberryta.companion.portrait import DEFAULT_EXPRESSION, find_portrait
 from shaberryta.config import DEFAULT_ASSISTANT_FOLDER, ConfigError
-from shaberryta.portrait import DEFAULT_EXPRESSION, find_portrait
 
-REPO_ASSISTANTS_DIR = Path(__file__).parent.parent / "assistants"
+REPO_ASSISTANTS_DIR = Path(__file__).parents[2] / "assistants"
 
 
 def write_assistant(assistants_dir: Path, folder: str, text: str) -> None:

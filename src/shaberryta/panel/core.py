@@ -28,7 +28,7 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-BUILTIN_PACKAGE = "shaberryta.plugins"
+BUILTIN_PACKAGE = "shaberryta.panel.plugins"
 USER_MODULE_PREFIX = "shaberryta_user_plugins"
 FALLBACK_INTERVAL = 60.0
 MIN_INTERVAL = 1.0

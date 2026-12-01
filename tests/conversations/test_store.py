@@ -1,12 +1,12 @@
-"""conversations モジュールのテスト: 会話を失わず保存し、一覧・検索・整理ができるか確かめる。"""
+"""conversations.store モジュールのテスト: 会話を失わず保存し、一覧・検索・整理できるか確かめる。"""
 
 import itertools
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shaberryta.chat import Message
-from shaberryta.conversations import (
+from shaberryta.companion.chat import Message
+from shaberryta.conversations.store import (
     ConversationNotArchivedError,
     ConversationNotFoundError,
     ConversationStore,

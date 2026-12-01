@@ -1,4 +1,4 @@
-"""conversation_api モジュールのテスト: 画面から過去の会話を読み返し、整理できるか確かめる。"""
+"""conversations.api モジュールのテスト: 画面から過去の会話を読み返し、整理できるか確かめる。"""
 
 from datetime import UTC, datetime
 
@@ -6,9 +6,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.assistant import Assistant
+from shaberryta.companion.assistant import Assistant
 from shaberryta.config import AssistantConfig, Config, PanelConfig, StorageConfig
-from shaberryta.conversations import ConversationStore, Exchange
+from shaberryta.conversations.store import ConversationStore, Exchange
 
 UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 

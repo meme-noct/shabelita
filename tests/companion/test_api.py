@@ -1,4 +1,4 @@
-"""companion_api モジュールのテスト: 立ち絵と会話が画面に届き、保存と再開ができるか確かめる。"""
+"""companion.api モジュールのテスト: 立ち絵と会話が画面に届き、保存と再開ができるか確かめる。"""
 
 import asyncio
 import json
@@ -9,11 +9,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.assistant import Assistant, Assistants
-from shaberryta.chat import OpenRouterClient
-from shaberryta.companion_api import ChatIn, create_companion_router
+from shaberryta.companion.api import ChatIn, create_companion_router
+from shaberryta.companion.assistant import Assistant, Assistants
+from shaberryta.companion.chat import OpenRouterClient
 from shaberryta.config import AssistantConfig, ChatConfig, Config, PanelConfig, StorageConfig
-from shaberryta.conversations import ConversationStore, Exchange
+from shaberryta.conversations.store import ConversationStore, Exchange
 
 
 class FakeOpenRouter:

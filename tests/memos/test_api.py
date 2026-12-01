@@ -1,10 +1,10 @@
-"""memo_api モジュールのテスト: メモの API が作成・一覧・編集・削除に正しく応えるか確かめる。"""
+"""memos.api モジュールのテスト: メモの API が作成・一覧・編集・削除に正しく応えるか確かめる。"""
 
 import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.assistant import Assistant
+from shaberryta.companion.assistant import Assistant
 from shaberryta.config import Config, PanelConfig, StorageConfig
 
 

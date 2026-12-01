@@ -1,8 +1,8 @@
-"""portrait モジュールのテスト: SillyTavern と同じ規約で立ち絵の画像を探せるか確かめる。"""
+"""companion.portrait モジュールのテスト: SillyTavern と同じ規約で立ち絵を探せるか確かめる。"""
 
 import pytest
 
-from shaberryta.portrait import find_portrait
+from shaberryta.companion.portrait import find_portrait
 
 
 def test_png_is_found(tmp_path):
