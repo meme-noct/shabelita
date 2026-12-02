@@ -1,15 +1,29 @@
-"""Host / Origin ヘッダーの許可リストによる確認。
+"""Host / Origin ヘッダーの許可リストによる確認と、ブラウザ向けのセキュリティヘッダー。
 
 認証を持たないため、DNS リバインディングや他サイトからのリクエストをここで弾く。
+書き込み系のリクエストは、ブラウザが付ける Sec-Fetch-Site でも他サイト発を弾く。
+応答には、別サイトへの埋め込み(クリックジャッキング)や型の推測を防ぐヘッダーを付ける。
 """
 
 from collections.abc import Iterable
 from urllib.parse import urlsplit
 
 from starlette.responses import PlainTextResponse
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+# 他サイトから届く書き込みを防ぐため、これらのメソッドでは同一オリジン以外を弾く
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# Sec-Fetch-Site が same-origin(自サイト)と none(アドレスバーなどの直接操作)なら許可する
+ALLOWED_FETCH_SITES = frozenset({"same-origin", "none"})
+
+SECURITY_HEADERS = (
+    (b"x-frame-options", b"DENY"),
+    (b"content-security-policy", b"frame-ancestors 'none'"),
+    (b"x-content-type-options", b"nosniff"),
+    (b"referrer-policy", b"no-referrer"),
+)
 
 # WebSocket で方針違反を表すクローズコード
 WS_POLICY_VIOLATION = 1008
@@ -71,11 +85,28 @@ class HostOriginGuard:
             await self._reject(scope, receive, send, 403, "Origin not allowed")
             return
 
-        await self.app(scope, receive, send)
+        fetch_site = headers.get("sec-fetch-site")
+        is_write = scope["type"] == "http" and scope["method"] not in SAFE_METHODS
+        if is_write and fetch_site is not None and fetch_site not in ALLOWED_FETCH_SITES:
+            await self._reject(scope, receive, send, 403, "Cross-site request not allowed")
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                message = {**message, "headers": [*message.get("headers", []), *SECURITY_HEADERS]}
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
 
     @staticmethod
     async def _reject(scope: Scope, receive: Receive, send: Send, status: int, msg: str) -> None:
         if scope["type"] == "websocket":
             await send({"type": "websocket.close", "code": WS_POLICY_VIOLATION})
             return
-        await PlainTextResponse(msg, status_code=status)(scope, receive, send)
+        await PlainTextResponse(msg, status_code=status, headers=dict(_header_items()))(
+            scope, receive, send
+        )
+
+
+def _header_items() -> list[tuple[str, str]]:
+    return [(k.decode(), v.decode()) for k, v in SECURITY_HEADERS]

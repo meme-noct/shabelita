@@ -44,6 +44,8 @@
 
 - 実行環境: ブラウザで使う。まず Windows で直接動かす。本体は OS に依存せず、Docker 内でも動くようにする(Docker 内では PC の状態がコンテナから見える値になる)
 - 公開範囲: ホスト自身に限る。待ち受けアドレスは環境変数で指定し、既定は `127.0.0.1`。`Host` / `Origin` ヘッダーは許可リスト(既定は localhost)で確認し、追加は設定で行う
+  - 書き込み系(GET / HEAD / OPTIONS 以外)のリクエストは、`Sec-Fetch-Site` が `same-origin` / `none` 以外(他サイト・同一サイトの別ポート)なら拒否する。ヘッダーを付けない非ブラウザのクライアントは通す
+  - 全応答に `X-Frame-Options: DENY`、CSP `frame-ancestors 'none'`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer` を付ける。`Cache-Control: no-store` は静的ファイルや立ち絵の再取得が増えるため付けない
   - 認証は持たないため、Docker で動かすときはホストの `127.0.0.1` にだけポートを公開する。この注意は README に書く
 - LLM: OpenRouter API
 - 画面: ビルド工程を持たない HTML + JavaScript。画面の部品は Preact + htm で書く

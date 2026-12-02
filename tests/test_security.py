@@ -1,4 +1,4 @@
-"""security モジュールのテスト: Host / Origin の許可リストで外部からの要求を弾けるか確かめる。"""
+"""security モジュールのテスト: 外部からの要求を弾けるか、安全なヘッダーが付くかを確かめる。"""
 
 import pytest
 from starlette.applications import Starlette
@@ -125,3 +125,39 @@ def test_websocket_from_localhost_is_allowed():
     """自分の画面からの WebSocket 接続は通る。"""
     with make_client().websocket_connect(WS_URL, headers={"origin": "http://localhost"}) as ws:
         assert ws.receive_text() == "ok"
+
+
+@pytest.mark.parametrize("site", ["cross-site", "same-site"])
+def test_cross_site_write_is_rejected(site):
+    """他サイトや別ポートの同一サイトから届く書き込みは、Origin がなくても通さない。"""
+    response = make_client().post("/", headers={"Sec-Fetch-Site": site})
+    assert response.status_code == 403
+
+
+@pytest.mark.parametrize("site", ["same-origin", "none"])
+def test_same_origin_write_is_allowed(site):
+    """自サイトからの書き込みと、直接操作は通す。"""
+    response = make_client().post("/", headers={"Sec-Fetch-Site": site})
+    assert response.status_code == 200
+
+
+def test_cross_site_read_is_allowed():
+    """他サイトからのリンク遷移など、読み取りは Sec-Fetch-Site だけでは弾かない。"""
+    response = make_client().get("/", headers={"Sec-Fetch-Site": "cross-site"})
+    assert response.status_code == 200
+
+
+def test_security_headers_are_added():
+    """別サイトへの埋め込みや型の推測を防ぐヘッダーが、通常の応答に付く。"""
+    response = make_client().get("/")
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["content-security-policy"] == "frame-ancestors 'none'"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["referrer-policy"] == "no-referrer"
+
+
+def test_security_headers_are_added_to_rejection():
+    """拒否した応答にも、同じヘッダーが付く。"""
+    response = make_client().get("/", headers={"Origin": "http://evil.example"})
+    assert response.status_code == 403
+    assert response.headers["x-frame-options"] == "DENY"
