@@ -134,6 +134,22 @@ def test_request_carries_key_model_and_stream_flag():
     }
 
 
+def test_repeat_penalty_is_sent_only_when_given():
+    """repeat_penalty は指定したときだけ送り、省略時はモデルの既定に任せる。"""
+    requests = []
+    client = client_returning(httpx2.Response(200, content=sse(delta("はい"))), requests)
+
+    async def main():
+        return [t async for t in client.stream_chat("dummy/model", [], repeat_penalty=1.2)]
+
+    asyncio.run(main())
+    collect(client)
+
+    with_penalty, without = (json.loads(r.content) for r in requests)
+    assert with_penalty["repeat_penalty"] == 1.2
+    assert "repeat_penalty" not in without
+
+
 def test_missing_api_key_is_reported():
     """API キーがなければ通信せず、設定の仕方が分かる理由で失敗する。"""
     with pytest.raises(ChatError, match="OPENROUTER_API_KEY"):

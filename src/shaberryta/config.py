@@ -68,6 +68,8 @@ class ChatConfig:
     model: str = DEFAULT_CHAT_MODEL
     # 今回の発言に加えて LLM へ送る、直前の往復数
     max_turns: int = DEFAULT_CHAT_MAX_TURNS
+    # 繰り返しを抑える度合い(1.0 で抑制なし)。None ならリクエストに含めず、モデルの既定に任せる
+    repeat_penalty: float | None = None
 
 
 @dataclass(frozen=True)
@@ -121,6 +123,15 @@ def parse_config(text: str) -> Config:
     # TOML の true / false は Python では int の一種なので先に除く
     if isinstance(max_turns, bool) or not isinstance(max_turns, int) or max_turns < 0:
         raise ConfigError("chat.max_turns は 0 以上の整数で指定してください")
+    repeat_penalty = chat.get("repeat_penalty")
+    if repeat_penalty is not None:
+        if (
+            isinstance(repeat_penalty, bool)
+            or not isinstance(repeat_penalty, int | float)
+            or not 0 <= repeat_penalty <= 2
+        ):
+            raise ConfigError("chat.repeat_penalty は 0 以上 2 以下の数値で指定してください")
+        repeat_penalty = float(repeat_penalty)
 
     return Config(
         server=ServerConfig(allowed_hosts=allowed_hosts),
@@ -129,7 +140,7 @@ def parse_config(text: str) -> Config:
             plugins=plugins, plugin_dir=Path(plugin_dir), plugin_settings=plugin_settings
         ),
         assistant=AssistantConfig(folder=folder),
-        chat=ChatConfig(model=model, max_turns=max_turns),
+        chat=ChatConfig(model=model, max_turns=max_turns, repeat_penalty=repeat_penalty),
     )
 
 
