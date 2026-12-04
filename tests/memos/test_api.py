@@ -1,4 +1,4 @@
-"""memos.api モジュールのテスト: メモの API が作成・一覧・編集・削除に正しく応えるか確かめる。"""
+"""memos.api モジュールのテスト: メモの並べ替え・アーカイブ・削除などの API を確かめる。"""
 
 import pytest
 from fastapi.testclient import TestClient
@@ -40,8 +40,49 @@ def test_memo_lifecycle(client):
     assert updated.json()["body"] == "会議の準備(済)"
     assert updated.json()["created_at"] == memo["created_at"]
 
+    archived = client.patch(f"/api/memos/{memo['id']}", json={"archived": True})
+    assert archived.json()["archived"] is True
     assert client.delete(f"/api/memos/{memo['id']}").status_code == 204
     assert client.get("/api/memos").json() == []
+    assert client.get("/api/memos", params={"archived": True}).json() == []
+
+
+def test_archive_and_restore(client):
+    """アーカイブしたメモは通常の一覧から外れ、元に戻すと通常の一覧に戻る。"""
+    memo = client.post("/api/memos", json={"body": "しまうメモ"}).json()
+    client.patch(f"/api/memos/{memo['id']}", json={"archived": True})
+    assert client.get("/api/memos").json() == []
+    assert [m["id"] for m in client.get("/api/memos", params={"archived": True}).json()] == [
+        memo["id"]
+    ]
+    client.patch(f"/api/memos/{memo['id']}", json={"archived": False})
+    assert [m["id"] for m in client.get("/api/memos").json()] == [memo["id"]]
+
+
+def test_delete_requires_archive(client):
+    """アーカイブしていないメモの削除は断り、メモは残る。"""
+    memo = client.post("/api/memos", json={"body": "消せないメモ"}).json()
+    response = client.delete(f"/api/memos/{memo['id']}")
+    assert response.status_code == 409
+    assert "アーカイブ" in response.json()["detail"]
+    assert len(client.get("/api/memos").json()) == 1
+
+
+def test_reorder(client):
+    """並べ替えの結果が一覧に反映される。"""
+    a = client.post("/api/memos", json={"body": "a"}).json()
+    b = client.post("/api/memos", json={"body": "b"}).json()
+    assert [m["id"] for m in client.get("/api/memos").json()] == [b["id"], a["id"]]
+    response = client.post("/api/memos/order", json={"ids": [a["id"], b["id"]]})
+    assert response.status_code == 204
+    assert [m["id"] for m in client.get("/api/memos").json()] == [a["id"], b["id"]]
+
+
+def test_reorder_rejects_bad_ids(client):
+    """存在しない ID は 404、重複は 422 で断り、順序を変えない。"""
+    a = client.post("/api/memos", json={"body": "a"}).json()
+    assert client.post("/api/memos/order", json={"ids": ["no-such-id"]}).status_code == 404
+    assert client.post("/api/memos/order", json={"ids": [a["id"], a["id"]]}).status_code == 422
 
 
 def test_memos_survive_app_restart(client, data_dir):
@@ -60,7 +101,12 @@ def test_invalid_body_is_rejected(client, payload):
 
 @pytest.mark.parametrize(
     ("method", "kwargs"),
-    [("get", {}), ("put", {"json": {"body": "本文"}}), ("delete", {})],
+    [
+        ("get", {}),
+        ("put", {"json": {"body": "本文"}}),
+        ("patch", {"json": {"archived": True}}),
+        ("delete", {}),
+    ],
 )
 def test_unknown_memo_is_404(client, method, kwargs):
     """存在しないメモを操作すると「見つからない」と返す。"""

@@ -7,7 +7,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 import yaml
 
-from shaberryta.memos.store import MemoNotFoundError, MemoStore, MemoStoreError
+from shaberryta.memos.store import (
+    MemoNotArchivedError,
+    MemoNotFoundError,
+    MemoStore,
+    MemoStoreError,
+)
 
 BASE_TIME = datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
 
@@ -46,12 +51,92 @@ def test_default_ids_are_uuid(path):
     assert str(uuid.UUID(memo.id)) == memo.id
 
 
-def test_list_shows_recently_updated_first(store):
-    """一覧では、最近触ったメモが上に来る。"""
+def test_new_memo_goes_to_top_and_edit_keeps_order(store):
+    """新しいメモは一番上に入り、編集しても手で決めた順序は変わらない。"""
     first = store.create("一つ目")
     second = store.create("二つ目")
     store.update(first.id, "一つ目(更新)")
-    assert [m.id for m in store.list_memos()] == [first.id, second.id]
+    assert [m.id for m in store.list_memos()] == [second.id, first.id]
+
+
+def test_reorder_is_kept_after_restart(store, path):
+    """並べ替えた順序は、再起動後も保たれる。"""
+    a, b, c = (store.create(x) for x in "abc")
+    store.reorder([a.id, c.id, b.id])
+    assert [m.id for m in MemoStore(path).list_memos()] == [a.id, c.id, b.id]
+
+
+def test_reorder_subset_keeps_other_memos_in_place(store):
+    """一部のメモだけ並べ替えても、指定しなかったメモの位置は動かない。"""
+    a, b, c, d = (store.create(x) for x in "abcd")  # 一覧は d, c, b, a
+    store.reorder([b.id, d.id])  # d と b の位置を入れ替える
+    assert [m.id for m in store.list_memos()] == [b.id, c.id, d.id, a.id]
+
+
+def test_reorder_ignores_archived_memos_position(store):
+    """アーカイブ済みのメモは、通常の一覧の並べ替えに巻き込まれない。"""
+    a, b, c = (store.create(x) for x in "abc")
+    store.set_archived(b.id, True)
+    store.reorder([a.id, c.id])
+    assert [m.id for m in store.list_memos()] == [a.id, c.id]
+    assert [m.id for m in store.list_memos(archived=True)] == [b.id]
+
+
+def test_reorder_rejects_unknown_or_duplicate_and_changes_nothing(store):
+    """存在しない ID や重複を含む並べ替えは、一覧を変えずに失敗する。"""
+    a = store.create("a")
+    b = store.create("b")
+    with pytest.raises(MemoNotFoundError):
+        store.reorder([a.id, "no-such-id"])
+    with pytest.raises(ValueError):
+        store.reorder([a.id, a.id])
+    assert [m.id for m in store.list_memos()] == [b.id, a.id]
+
+
+def test_archive_moves_memo_between_lists(store):
+    """アーカイブしたメモは通常の一覧から消えてアーカイブ側に出て、元に戻すと一番上に戻る。"""
+    a = store.create("a")
+    b = store.create("b")
+    archived = store.set_archived(a.id, True)
+    assert archived.archived
+    assert [m.id for m in store.list_memos()] == [b.id]
+    assert [m.id for m in store.list_memos(archived=True)] == [a.id]
+    store.set_archived(a.id, False)
+    assert [m.id for m in store.list_memos()] == [a.id, b.id]
+    assert store.list_memos(archived=True) == []
+
+
+def test_most_recently_archived_is_listed_first(store):
+    """アーカイブ側では、最後にアーカイブしたメモが上に来る。"""
+    a = store.create("a")
+    b = store.create("b")
+    store.set_archived(a.id, True)
+    store.set_archived(b.id, True)
+    assert [m.id for m in store.list_memos(archived=True)] == [b.id, a.id]
+
+
+def test_archive_keeps_body_and_timestamps(store, path):
+    """アーカイブしても本文と日時は変わらず、再起動後もアーカイブのまま残る。"""
+    memo = store.create("残す")
+    store.set_archived(memo.id, True)
+    restored = MemoStore(path).get(memo.id)
+    assert restored.archived
+    assert (restored.body, restored.created_at, restored.updated_at) == (
+        memo.body,
+        memo.created_at,
+        memo.updated_at,
+    )
+
+
+def test_old_file_without_archived_is_active(store, path):
+    """アーカイブ導入前のファイル(archived なし)のメモは、通常のメモとして読む。"""
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        "memos:\n- id: old\n  body: 古いメモ\n"
+        "  created_at: 2026-01-01 09:00:00+00:00\n  updated_at: 2026-01-01 09:00:00+00:00\n",
+        encoding="utf-8",
+    )
+    assert [m.id for m in store.list_memos()] == ["old"]
 
 
 def test_update_keeps_created_at(store):
@@ -64,20 +149,31 @@ def test_update_keeps_created_at(store):
     assert store.get(memo.id) == updated
 
 
-def test_delete_removes_memo(store):
-    """削除したメモは一覧から消え、再び取得もできない。"""
+def test_delete_requires_archive(store):
+    """アーカイブしていないメモは削除できず、誤って消えない。"""
+    memo = store.create("消さないメモ")
+    with pytest.raises(MemoNotArchivedError):
+        store.delete(memo.id)
+    assert store.get(memo.id) == memo
+
+
+def test_delete_removes_archived_memo(store):
+    """アーカイブしたメモは削除でき、どの一覧からも消えて再び取得もできない。"""
     memo = store.create("消すメモ")
+    store.set_archived(memo.id, True)
     store.delete(memo.id)
     assert store.list_memos() == []
+    assert store.list_memos(archived=True) == []
     with pytest.raises(MemoNotFoundError):
         store.get(memo.id)
 
 
-@pytest.mark.parametrize("operation", ["get", "update", "delete"])
+@pytest.mark.parametrize("operation", ["get", "update", "delete", "set_archived"])
 def test_unknown_id_is_not_found(store, operation):
     """存在しないメモを操作しても、他のメモを巻き込まず「見つからない」と分かる。"""
     store.create("残るメモ")
-    args = ("no-such-id", "本文") if operation == "update" else ("no-such-id",)
+    extra = {"update": ("本文",), "set_archived": (True,)}.get(operation, ())
+    args = ("no-such-id", *extra)
     with pytest.raises(MemoNotFoundError):
         getattr(store, operation)(*args)
     assert len(store.list_memos()) == 1
@@ -144,6 +240,8 @@ def test_hand_edited_file_is_readable(store, path):
         "memos:\n- id: a\n  body: 本文\n",
         "memos:\n- id: 1\n  body: 本文\n  created_at: 2026-01-01\n  updated_at: 2026-01-01\n",
         "memos:\n- id: a\n  body: 本文\n  created_at: 昨日\n  updated_at: 昨日\n",
+        "memos:\n- id: a\n  body: 本文\n  created_at: 2026-01-01\n  updated_at: 2026-01-01\n"
+        "  archived: はい\n",
     ],
 )
 def test_broken_file_is_never_overwritten(store, path, text):
@@ -177,3 +275,6 @@ def test_saved_file_has_expected_structure(store, path):
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert list(data) == ["memos"]
     assert list(data["memos"][0]) == ["id", "body", "created_at", "updated_at"]
+    store.set_archived(store.list_memos()[0].id, True)
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    assert data["memos"][0]["archived"] is True

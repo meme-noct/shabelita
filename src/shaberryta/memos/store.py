@@ -2,6 +2,7 @@
 
 メモは YAML ファイル1つにまとめて保存する。人が直接開いて読んだり直したりできるよう、
 複数行の本文はブロック形式で書く。
+一覧の順序はファイル内の並びそのもの(先頭が一番上)。新しいメモ・アーカイブしたメモ・元に戻したメモは先頭に入る。
 書き込みは一時ファイルに書いてから置き換え、途中で落ちてもファイルが壊れないようにする。
 """
 
@@ -27,12 +28,17 @@ class MemoNotFoundError(Exception):
     """指定した ID のメモがないときに送出する。"""
 
 
+class MemoNotArchivedError(Exception):
+    """アーカイブしていないメモを削除しようとしたときに送出する。"""
+
+
 @dataclass(frozen=True)
 class Memo:
     id: str
     body: str
     created_at: datetime
     updated_at: datetime
+    archived: bool = False
 
 
 class MemoStore:
@@ -52,11 +58,11 @@ class MemoStore:
         self._id_factory = id_factory
         self._lock = threading.Lock()
 
-    def list_memos(self) -> list[Memo]:
-        """更新が新しい順に返す。"""
+    def list_memos(self, *, archived: bool = False) -> list[Memo]:
+        """アーカイブの有無で絞り、保存された順序で返す。"""
         with self._lock:
             memos = self._load()
-        return sorted(memos, key=lambda m: m.updated_at, reverse=True)
+        return [m for m in memos if m.archived == archived]
 
     def get(self, memo_id: str) -> Memo:
         with self._lock:
@@ -67,7 +73,7 @@ class MemoStore:
             memos = self._load()
             now = self._clock()
             memo = Memo(id=self._id_factory(), body=body, created_at=now, updated_at=now)
-            memos.append(memo)
+            memos.insert(0, memo)
             self._save(memos)
             return memo
 
@@ -79,10 +85,41 @@ class MemoStore:
             self._save(memos)
             return memos[index]
 
-    def delete(self, memo_id: str) -> None:
+    def set_archived(self, memo_id: str, archived: bool) -> Memo:
+        """アーカイブの有無を変え、移した先の一覧の先頭に置く。すでにその状態なら何もしない。"""
         with self._lock:
             memos = self._load()
-            index, _ = self._find(memos, memo_id)
+            index, memo = self._find(memos, memo_id)
+            if memo.archived == archived:
+                return memo
+            memo = replace(memo, archived=archived)
+            del memos[index]
+            memos.insert(0, memo)
+            self._save(memos)
+            return memo
+
+    def reorder(self, memo_ids: list[str]) -> None:
+        """指定したメモを、渡した順に並べ替える。
+
+        指定したメモが今いる位置に、渡した順で入れ直す。
+        指定しなかったメモ(別のタブで増えたものなど)は動かさない。
+        """
+        with self._lock:
+            memos = self._load()
+            if len(set(memo_ids)) != len(memo_ids):
+                raise ValueError("同じメモを2回指定しています")
+            picked = [self._find(memos, memo_id) for memo_id in memo_ids]
+            for slot, (_, memo) in zip(sorted(i for i, _ in picked), picked, strict=True):
+                memos[slot] = memo
+            self._save(memos)
+
+    def delete(self, memo_id: str) -> None:
+        """アーカイブしたメモを削除する。"""
+        with self._lock:
+            memos = self._load()
+            index, memo = self._find(memos, memo_id)
+            if not memo.archived:
+                raise MemoNotArchivedError(memo_id)
             del memos[index]
             self._save(memos)
 
@@ -129,6 +166,8 @@ def _memo_to_dict(memo: Memo) -> dict[str, Any]:
         "body": memo.body,
         "created_at": memo.created_at,
         "updated_at": memo.updated_at,
+        # 手で読み書きしやすいよう、アーカイブしたメモだけに書く
+        **({"archived": True} if memo.archived else {}),
     }
 
 
@@ -139,9 +178,13 @@ def _memo_from_dict(item: Any) -> Memo:
     body = item["body"]
     if not isinstance(memo_id, str) or not isinstance(body, str):
         raise TypeError(f"id と body は文字列にしてください: {item!r}")
+    archived = item.get("archived", False)
+    if not isinstance(archived, bool):
+        raise TypeError(f"archived は true か false にしてください: {item!r}")
     return Memo(
         id=memo_id,
         body=body,
+        archived=archived,
         created_at=to_datetime(item["created_at"]),
         updated_at=to_datetime(item["updated_at"]),
     )

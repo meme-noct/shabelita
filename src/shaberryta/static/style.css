@@ -213,9 +213,44 @@ html[data-mode="companion"] .layout {
   padding: 0;
 }
 
+.memo-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.memo-tabs button {
+  padding: 2px 8px;
+  font-size: 0.875rem;
+}
+
+.memo-tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
 .memo-item {
+  position: relative;
   padding: 10px 0;
   border-top: 1px solid var(--border);
+}
+
+.memo-item.dragging {
+  opacity: 0.4;
+}
+
+.memo-item.drop-target {
+  border-top-color: var(--accent);
+  box-shadow: 0 -2px 0 var(--accent);
+}
+
+.memo-handle {
+  float: right;
+  margin-left: 8px;
+  color: var(--muted);
+  cursor: grab;
+  user-select: none;
 }
 
 .memo-body {
