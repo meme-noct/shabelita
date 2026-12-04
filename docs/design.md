@@ -1,6 +1,6 @@
 # しゃべりーた 設計メモ
 
-固まった設計と、その前提をまとめる。使い方は [README.md](../README.md)、これからやることは [REQUIREMENTS.md](REQUIREMENTS.md) を見る。
+固まった設計と、その前提をまとめる。使い方は [README.md](../README.md)、これからやることは [roadmap.md](roadmap.md) を見る。
 
 ## 利用者と使い方
 
