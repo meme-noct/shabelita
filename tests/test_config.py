@@ -69,11 +69,11 @@ def test_chat_settings_are_read():
     assert config.chat.max_turns == 0
 
 
-def test_repeat_penalty_is_read_and_optional():
+def test_repetition_penalty_is_read_and_optional():
     """繰り返しの抑制度合いを設定でき、省略したときはモデルの既定に任せられる。"""
-    assert parse_config("[chat]\nrepeat_penalty = 1.2\n").chat.repeat_penalty == 1.2
-    assert parse_config("[chat]\nrepeat_penalty = 1\n").chat.repeat_penalty == 1.0
-    assert parse_config("").chat.repeat_penalty is None
+    assert parse_config("[chat]\nrepetition_penalty = 1.2\n").chat.repetition_penalty == 1.2
+    assert parse_config("[chat]\nrepetition_penalty = 1\n").chat.repetition_penalty == 1.0
+    assert parse_config("").chat.repetition_penalty is None
 
 
 def test_panel_can_be_emptied():
@@ -107,10 +107,10 @@ def test_empty_config_uses_defaults():
         "[chat]\nmax_turns = -1\n",
         "[chat]\nmax_turns = 1.5\n",
         "[chat]\nmax_turns = true\n",
-        "[chat]\nrepeat_penalty = -0.1\n",
-        "[chat]\nrepeat_penalty = 2.5\n",
-        '[chat]\nrepeat_penalty = "1.1"\n',
-        "[chat]\nrepeat_penalty = true\n",
+        "[chat]\nrepetition_penalty = -0.1\n",
+        "[chat]\nrepetition_penalty = 2.5\n",
+        '[chat]\nrepetition_penalty = "1.1"\n',
+        "[chat]\nrepetition_penalty = true\n",
     ],
 )
 def test_invalid_config_is_rejected(text):

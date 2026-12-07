@@ -38,4 +38,4 @@ model = "openrouter/auto"
 max_turns = 100
 # 同じ言い回しの繰り返しを抑える度合い(0〜2、1 で抑制なし。大きいほど強く抑える)。
 # 省略すると送らず、モデルの既定に任せる。モデルによっては対応しておらず、無視される
-# repeat_penalty = 1.1
+# repetition_penalty = 1.1

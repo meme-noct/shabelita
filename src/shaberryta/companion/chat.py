@@ -78,11 +78,11 @@ class OpenRouterClient:
         model: str,
         messages: list[dict[str, str]],
         *,
-        repeat_penalty: float | None = None,
+        repetition_penalty: float | None = None,
     ) -> AsyncIterator[str]:
         """返答の断片を生成された順に返す。失敗したら ChatError を送出する。
 
-        repeat_penalty が None のときは、リクエストに含めずモデルの既定に任せる。
+        repetition_penalty が None のときは、リクエストに含めずモデルの既定に任せる。
         """
         if not self.api_key:
             raise ChatError(
@@ -90,8 +90,8 @@ class OpenRouterClient:
             )
 
         payload: dict = {"model": model, "messages": messages, "stream": True}
-        if repeat_penalty is not None:
-            payload["repeat_penalty"] = repeat_penalty
+        if repetition_penalty is not None:
+            payload["repetition_penalty"] = repetition_penalty
 
         received = False
         try:
