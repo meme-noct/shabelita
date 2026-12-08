@@ -81,9 +81,12 @@ class PluginLoadError(Exception):
 
 
 def load_plugins(
-    names: tuple[str, ...], plugin_dir: Path, options: Mapping[str, Mapping[str, Any]]
+    names: tuple[str, ...], plugin_dir: Path | None, options: Mapping[str, Mapping[str, Any]]
 ) -> list[Plugin]:
-    """設定で有効にしたプラグインを読み込む。読み込めないものもエラーを持った Plugin として返す。"""
+    """設定で有効にしたプラグインを読み込む。読み込めないものもエラーを持った Plugin として返す。
+
+    plugin_dir は追加プラグインのフォルダ。None なら組み込みのプラグインだけを探す。
+    """
     plugins = []
     for name in names:
         plugin_options = dict(options.get(name, {}))
@@ -116,13 +119,13 @@ def load_plugins(
     return plugins
 
 
-def _import_plugin(name: str, plugin_dir: Path) -> ModuleType:
-    """自作プラグインのフォルダを先に探し、なければ組み込みから読み込む。"""
+def _import_plugin(name: str, plugin_dir: Path | None) -> ModuleType:
+    """追加プラグインのフォルダを先に探し、なければ組み込みから読み込む。"""
     if not _NAME_PATTERN.match(name):
         raise PluginLoadError(f"プラグイン名は英小文字・数字・_ で書いてください: {name!r}")
 
-    path = plugin_dir / f"{name}.py"
-    if path.is_file():
+    path = plugin_dir / f"{name}.py" if plugin_dir is not None else None
+    if path is not None and path.is_file():
         module_name = f"{USER_MODULE_PREFIX}.{name}"
         spec = importlib.util.spec_from_file_location(module_name, path)
         if spec is None or spec.loader is None:
@@ -141,6 +144,11 @@ def _import_plugin(name: str, plugin_dir: Path) -> ModuleType:
         return importlib.import_module(f"{BUILTIN_PACKAGE}.{name}")
     except ModuleNotFoundError as e:
         if e.name == f"{BUILTIN_PACKAGE}.{name}":
+            if path is None:
+                raise PluginLoadError(
+                    f"組み込みのプラグイン {name} はありません"
+                    "(追加プラグインを使うには [panel] plugin_dir を設定してください)"
+                ) from e
             raise PluginLoadError(f"{path} も組み込みのプラグインも見つかりません") from e
         raise
 

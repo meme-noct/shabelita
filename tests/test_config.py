@@ -12,7 +12,6 @@ from shaberryta.config import (
     DEFAULT_LISTEN_HOST,
     DEFAULT_LISTEN_PORT,
     DEFAULT_PANEL_PLUGINS,
-    DEFAULT_PLUGIN_DIR,
     Config,
     ConfigError,
     ensure_config_file,
@@ -34,7 +33,7 @@ def test_example_config_documents_actual_defaults():
     config = parse_config(uncommented)
     assert config.server == Config().server
     assert config.panel.plugins == DEFAULT_PANEL_PLUGINS
-    assert config.panel.plugin_dir == DEFAULT_PLUGIN_DIR
+    assert config.panel.plugin_dir is None
     assert config.assistant.folder == DEFAULT_ASSISTANT_FOLDER
     assert config.chat.model == DEFAULT_CHAT_MODEL
     assert config.chat.max_turns == DEFAULT_CHAT_MAX_TURNS
@@ -96,6 +95,12 @@ def test_repetition_penalty_is_read_and_optional():
     assert parse_config("[chat]\nrepetition_penalty = 1.2\n").chat.repetition_penalty == 1.2
     assert parse_config("[chat]\nrepetition_penalty = 1\n").chat.repetition_penalty == 1.0
     assert parse_config("").chat.repetition_penalty is None
+
+
+def test_custom_plugins_are_not_read_unless_configured():
+    """追加プラグインのフォルダを指定しない限り、どこのファイルもプラグインとして実行しない。"""
+    assert parse_config("[panel]\nplugins = []\n").panel.plugin_dir is None
+    assert Config().panel.plugin_dir is None
 
 
 def test_panel_can_be_emptied():

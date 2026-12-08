@@ -54,9 +54,13 @@ def create_app(
     memo_store = MemoStore(paths.memo_file)
     app.include_router(create_memo_router(memo_store))
 
-    # プラグインは起動時に一度だけ読み込む(追加・変更したら再起動する)
+    # プラグインは起動時に一度だけ読み込む(追加・変更したら再起動する)。
+    # 追加プラグインのフォルダの相対パスはデータフォルダが基準(絶対パスはそのまま)
+    plugin_dir = config.panel.plugin_dir
     plugins = load_plugins(
-        config.panel.plugins, config.panel.plugin_dir, config.panel.plugin_options
+        config.panel.plugins,
+        paths.home / plugin_dir if plugin_dir is not None else None,
+        config.panel.plugin_options,
     )
     app.include_router(create_panel_router(Panel(plugins, data_dir=paths.home)))
 

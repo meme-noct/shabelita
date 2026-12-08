@@ -3,6 +3,7 @@
 import json
 import re
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,9 +15,9 @@ from shaberryta.paths import DataPaths
 
 
 @pytest.fixture
-def config(tmp_path):
-    # 実際の plugins フォルダに触れないよう、一時フォルダを使う
-    return Config(panel=PanelConfig(plugin_dir=tmp_path / "plugins"))
+def config():
+    # 既定では追加プラグインのフォルダを読まないので、実際のファイルには触れない
+    return Config()
 
 
 @pytest.fixture
@@ -124,3 +125,17 @@ def test_builtin_pc_status_is_enabled_by_default(config, assistant, paths):
     """設定を書かなくても、情報パネルに PC の状態が表示される。"""
     client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     assert [p["name"] for p in client.get("/api/panel").json()] == ["pc_status"]
+
+
+def test_relative_plugin_dir_is_under_data_folder(config, assistant, paths):
+    """相対パスで指定した追加プラグインのフォルダは、起動したフォルダではなくデータフォルダから探す。"""
+    plugin_dir = paths.home / "my-plugins"
+    plugin_dir.mkdir(parents=True)
+    (plugin_dir / "hello.py").write_text(
+        'TITLE = "自作"\n\ndef collect(ctx):\n    return []\n', encoding="utf-8"
+    )
+    config = replace(
+        config, panel=PanelConfig(plugins=("hello",), plugin_dir=Path("my-plugins"))
+    )
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
+    assert [p["title"] for p in client.get("/api/panel").json()] == ["自作"]

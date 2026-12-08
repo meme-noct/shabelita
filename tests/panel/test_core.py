@@ -109,15 +109,25 @@ def test_builtin_plugin_is_loaded(tmp_path):
     assert plugin.title == "PC の状態"
 
 
+def test_without_plugin_dir_only_builtin_is_used(tmp_path, monkeypatch):
+    """追加プラグインのフォルダを指定しなければ、組み込みだけを使い、見つからない理由も伝える。"""
+    monkeypatch.chdir(tmp_path)
+    write_plugin(tmp_path / "plugins", "hello", HELLO)
+    builtin, missing = load_plugins(("pc_status", "hello"), None, {})
+    assert builtin.load_error is None
+    assert missing.load_error is not None
+    assert "plugin_dir" in missing.load_error
+
+
 def test_user_plugin_overrides_builtin(tmp_path):
-    """組み込みと同じ名前の自作プラグインを置くと、自作のほうが使われる。"""
+    """組み込みと同じ名前の追加プラグインを置くと、自作のほうが使われる。"""
     write_plugin(tmp_path, "pc_status", HELLO)
     [plugin] = load_plugins(("pc_status",), tmp_path, {})
     assert plugin.title == "あいさつ"
 
 
 def test_plugin_using_dataclass_can_be_loaded(tmp_path):
-    """自作プラグインの中で dataclass などの標準的な書き方が使える。"""
+    """追加プラグインの中で dataclass などの標準的な書き方が使える。"""
     write_plugin(
         tmp_path,
         "with_dataclass",

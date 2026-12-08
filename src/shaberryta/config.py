@@ -16,7 +16,6 @@ from shaberryta.storage import atomic_write
 # パッケージに同梱した設定ファイルの見本。初回起動時にデータフォルダへコピーする
 EXAMPLE_CONFIG_NAME = "config.example.toml"
 
-DEFAULT_PLUGIN_DIR = Path("plugins")
 DEFAULT_PANEL_PLUGINS = ("pc_status",)
 # assistants/ 以下のフォルダ名。同梱のデフォルトは「御園 蕾」
 DEFAULT_ASSISTANT_FOLDER = "tsubomi"
@@ -49,8 +48,9 @@ class ServerConfig:
 class PanelConfig:
     # 情報パネルに表示するプラグインの名前(表示順)
     plugins: tuple[str, ...] = DEFAULT_PANEL_PLUGINS
-    # 自作プラグインを置くフォルダ
-    plugin_dir: Path = DEFAULT_PLUGIN_DIR
+    # 追加プラグインを置くフォルダ。None なら組み込みのプラグインだけを使う。
+    # 相対パスはデータフォルダが基準(HOME を知る呼び出し側で組み合わせる)
+    plugin_dir: Path | None = None
     # プラグインごとの設定([plugins.<名前>] の中身)
     plugin_options: dict[str, dict[str, Any]] = field(default_factory=dict)
 
@@ -105,7 +105,9 @@ def parse_config(text: str) -> Config:
 
     panel = _table(data, "panel")
     plugins = _str_list(panel, "panel.plugins", DEFAULT_PANEL_PLUGINS)
-    plugin_dir = _non_empty_str(panel, "panel.plugin_dir", str(DEFAULT_PLUGIN_DIR))
+    plugin_dir = None
+    if "plugin_dir" in panel:
+        plugin_dir = Path(_non_empty_str(panel, "panel.plugin_dir", ""))
 
     plugin_options = _table(data, "plugins")
     for name, options in plugin_options.items():
@@ -137,7 +139,7 @@ def parse_config(text: str) -> Config:
     return Config(
         server=ServerConfig(allowed_hosts=allowed_hosts),
         panel=PanelConfig(
-            plugins=plugins, plugin_dir=Path(plugin_dir), plugin_options=plugin_options
+            plugins=plugins, plugin_dir=plugin_dir, plugin_options=plugin_options
         ),
         assistant=AssistantConfig(folder=folder),
         chat=ChatConfig(model=model, max_turns=max_turns, repetition_penalty=repetition_penalty),
