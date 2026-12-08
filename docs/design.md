@@ -64,6 +64,7 @@
   - `SHABERRYTA_HOME` で指定する。未設定なら `platformdirs.user_data_dir("shaberryta", appauthor=False)`
   - 配置:
     - `.env`
+    - `.env.example`
     - `config/config.toml`
     - `config/preferences.yaml`
     - `memos.yaml`
@@ -77,6 +78,11 @@
   - `.env` に書いた相対パスの `SHABERRYTA_HOME` はその `.env` のフォルダが基準。OS の環境変数での相対パスは基準があいまいなのでエラー
 - `SHABERRYTA_BASE_ENV_PATH`: 起動スクリプト(`shaberryta.bat` / `shaberryta`)が自分のフォルダの `.env` を指すように設定する内部用の環境変数。エンドユーザーが直接設定するのは非推奨とし、README には載せない
   - Python 側は起動したフォルダもパッケージの場所も見ない。パッケージとしてインストールした場合や Docker ではリポジトリの場所が決まらないため、場所は起動スクリプトから渡す
+- `.env` の見本: 起動時に `${SHABERRYTA_BASE_ENV_PATH}.example` を HOME の `.env.example` へコピーする
+  - `.env` という名前にすると読み込みの対象になって意図しない動作になりうるため、`.env.example` のままにする
+  - 見本を最新に保つため、毎回上書きする
+  - 見本は必須ではないので、`SHABERRYTA_BASE_ENV_PATH` が未設定のときや見本を読めないときは、デバッグログだけ出して続ける
+  - HOME の `.env` に `SHABERRYTA_HOME` を書けない制限は、見本の注意書きで伝える
 - ユーザーが手動で編集する設定(LLMのモデル、画面に呼ぶうちの子、プラグインの有効化など): TOML
   - 見本はパッケージ内の `src/shaberryta/config.example.toml`。起動時に HOME の `config/config.toml` がなければ、一時ファイル経由でコピーし、作ったことをコンソールに出す。既存のファイルは上書きしない
   - 見本のキーはすべてコメントアウトし、既定値を示すだけにする。コピーした時点の値で固定されず、将来の既定値の変更がそのまま反映されるようにするため

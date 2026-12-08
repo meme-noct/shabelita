@@ -15,6 +15,7 @@ SHABERRYTA_HOME は OS の環境変数、2、1 の順に優先し(空の値は�
 必要な値は呼び出し側が env から取り出し、使う相手へ明示的に渡す。
 """
 
+import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,10 +23,15 @@ from pathlib import Path
 from dotenv import dotenv_values
 
 from shaberryta.config import ConfigError
+from shaberryta.storage import atomic_write
 
 ENV_HOME = "SHABERRYTA_HOME"
 ENV_BASE_ENV_PATH = "SHABERRYTA_BASE_ENV_PATH"
 ENV_FILE_NAME = ".env"
+# .env の見本。読み込みの対象にならないよう、.env とは別の名前のままコピーする
+ENV_EXAMPLE_SUFFIX = ".example"
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -67,6 +73,26 @@ def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome
 
     dotenv = {**base_values, **user_values, **home_values}
     return ResolvedHome(home=home, dotenv=dotenv, env={**dotenv, **os_env})
+
+
+def copy_env_example(os_env: Mapping[str, str], home: Path) -> None:
+    """起動スクリプトの .env の見本(<SHABERRYTA_BASE_ENV_PATH>.example)を HOME へコピーする。
+
+    見本を最新に保つため毎回上書きする。見本は必須ではないので、
+    環境変数が未設定のときや見本を読めないときは、デバッグログだけ出して飛ばす。
+    """
+    base_path_text = os_env.get(ENV_BASE_ENV_PATH)
+    if not base_path_text:
+        logger.debug("%s が未設定のため、.env.example をコピーできません", ENV_BASE_ENV_PATH)
+        return
+    source = Path(base_path_text + ENV_EXAMPLE_SUFFIX)
+    try:
+        text = source.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as e:
+        logger.debug(".env.exampleを読み込めないため、コピーできません: %s: %s", source, e)
+        return
+    home.mkdir(parents=True, exist_ok=True)
+    atomic_write(home / (ENV_FILE_NAME + ENV_EXAMPLE_SUFFIX), text)
 
 
 def _decide_home(

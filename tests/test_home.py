@@ -1,11 +1,11 @@
-"""home モジュールのテスト: データフォルダの決め方と .env の読み込み順を確かめる。"""
+"""home モジュールのテスト: データフォルダの決め方、.env の読み込み順と見本のコピーを確かめる。"""
 
 from pathlib import Path
 
 import pytest
 
 from shaberryta.config import ConfigError
-from shaberryta.home import resolve_home
+from shaberryta.home import copy_env_example, resolve_home
 
 
 @pytest.fixture
@@ -113,3 +113,32 @@ def test_empty_home_is_treated_as_missing(tmp_path, user_dir):
         {"SHABERRYTA_HOME": "", "SHABERRYTA_BASE_ENV_PATH": str(base)}, user_dir
     )
     assert resolved.home == user_dir
+
+
+def test_env_example_is_copied_to_home(tmp_path):
+    """起動スクリプトの .env.example が、.env として読み込まれない名前のまま HOME に用意される。"""
+    base_env = write_env(tmp_path / "repo" / ".env.example", "# OPENROUTER_API_KEY=\n")
+    home = tmp_path / "home"
+    copy_env_example({"SHABERRYTA_BASE_ENV_PATH": str(base_env.with_suffix(""))}, home)
+    assert (home / ".env.example").read_text(encoding="utf-8") == "# OPENROUTER_API_KEY=\n"
+    assert not (home / ".env").exists()
+
+
+def test_env_example_is_kept_up_to_date(tmp_path):
+    """HOME/.env.example は、起動のたびに最新の見本に置き換わる。"""
+    base_env = write_env(tmp_path / "repo" / ".env.example", "# NEW=\n")
+    home = tmp_path / "home"
+    write_env(home / ".env.example", "# OLD=\n")
+    copy_env_example({"SHABERRYTA_BASE_ENV_PATH": str(base_env.with_suffix(""))}, home)
+    assert (home / ".env.example").read_text(encoding="utf-8") == "# NEW=\n"
+
+
+@pytest.mark.parametrize("has_base_env_path", [False, True])
+def test_unavailable_env_example_does_not_stop_startup(tmp_path, has_base_env_path):
+    """.env.example を読み込めなくても起動は止めず、HOME には何も作らない。"""
+    os_env = {}
+    if has_base_env_path:
+        os_env["SHABERRYTA_BASE_ENV_PATH"] = str(tmp_path / "repo" / ".env")
+    home = tmp_path / "home"
+    copy_env_example(os_env, home)
+    assert not (home / ".env.example").exists()

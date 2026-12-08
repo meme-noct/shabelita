@@ -11,7 +11,7 @@ from shaberryta.app import create_app
 from shaberryta.assistant.chat import OpenRouterClient
 from shaberryta.assistant.definition import load_assistant_def
 from shaberryta.config import ConfigError, ensure_config_file, load_config, load_runtime_env
-from shaberryta.home import resolve_home
+from shaberryta.home import copy_env_example, resolve_home
 from shaberryta.paths import DataPaths
 
 APP_NAME = "shaberryta"
@@ -28,6 +28,7 @@ def main() -> None:
         # 古い置き場所からの移行を行うときは、見本のコピーより前に行う
         # (先にコピーすると、移行すべき設定がすでにあるように見えるため)
         config_created = ensure_config_file(paths.config_file)
+        copy_env_example(os.environ, paths.home)
         config = load_config(paths.config_file)
         assistant = load_assistant_def(paths.assistant_dirs, config.assistant.folder)
     except ConfigError as e:
