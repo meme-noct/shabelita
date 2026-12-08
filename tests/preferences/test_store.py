@@ -8,7 +8,7 @@ from shaberryta.preferences.store import Preferences, PreferencesStore, Preferen
 
 @pytest.fixture
 def path(tmp_path):
-    return tmp_path / "data" / "settings.yaml"
+    return tmp_path / "data" / "preferences.yaml"
 
 
 def test_missing_file_gives_defaults(path):

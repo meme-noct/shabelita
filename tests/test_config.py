@@ -8,7 +8,6 @@ from shaberryta.config import (
     DEFAULT_ASSISTANT_FOLDER,
     DEFAULT_CHAT_MAX_TURNS,
     DEFAULT_CHAT_MODEL,
-    DEFAULT_CONFIG_PATH,
     DEFAULT_LISTEN_HOST,
     DEFAULT_LISTEN_PORT,
     DEFAULT_PANEL_PLUGINS,
@@ -26,7 +25,6 @@ def test_example_config_is_valid():
     text = (Path(__file__).parent.parent / "config.example.toml").read_text(encoding="utf-8")
     config = parse_config(text)
     assert config.server == Config().server
-    assert config.storage == Config().storage
     assert config.panel.plugins == DEFAULT_PANEL_PLUGINS
     assert config.panel.plugin_dir == DEFAULT_PLUGIN_DIR
     assert config.assistant.folder == DEFAULT_ASSISTANT_FOLDER
@@ -40,10 +38,10 @@ def test_allowed_hosts_are_read():
     assert config.server.allowed_hosts == ("my-pc.local",)
 
 
-def test_data_dir_is_read():
-    """メモなどの保存先を設定で変えられる。"""
-    config = parse_config('[storage]\ndata_dir = "D:/shaberryta-data"\n')
-    assert config.storage.data_dir == Path("D:/shaberryta-data")
+def test_removed_data_dir_is_rejected():
+    """廃止した保存先の指定が残っていたら、黙って無視せず起動前に知らせる。"""
+    with pytest.raises(ConfigError, match="SHABERRYTA_HOME"):
+        parse_config('[storage]\ndata_dir = "D:/shaberryta-data"\n')
 
 
 def test_panel_config_is_read():
@@ -92,8 +90,6 @@ def test_empty_config_uses_defaults():
         "[server\n",
         "server = 1\n",
         "storage = 1\n",
-        '[storage]\ndata_dir = ""\n',
-        "[storage]\ndata_dir = 1\n",
         '[panel]\nplugins = "pc_status"\n',
         '[panel]\nplugin_dir = ""\n',
         "plugins = 1\n",
@@ -136,18 +132,20 @@ def test_runtime_defaults_listen_only_on_loopback():
     env = load_runtime_env({})
     assert env.listen_host == DEFAULT_LISTEN_HOST == "127.0.0.1"
     assert env.listen_port == DEFAULT_LISTEN_PORT
-    assert env.config_path == DEFAULT_CONFIG_PATH
     assert env.openrouter_api_key is None
 
 
 def test_runtime_env_from_env():
-    """Docker 内などでは、待ち受けアドレスと設定ファイルの場所を環境変数で変えられる。"""
-    env = load_runtime_env(
-        {"SHABERRYTA_HOST": "0.0.0.0", "SHABERRYTA_PORT": "9000", "SHABERRYTA_CONFIG": "a.toml"}
-    )
+    """Docker 内などでは、待ち受けアドレスを環境変数で変えられる。"""
+    env = load_runtime_env({"SHABERRYTA_HOST": "0.0.0.0", "SHABERRYTA_PORT": "9000"})
     assert env.listen_host == "0.0.0.0"
     assert env.listen_port == 9000
-    assert env.config_path == Path("a.toml")
+
+
+def test_removed_config_path_env_is_rejected():
+    """廃止した設定ファイルの場所の指定が残っていたら、黙って無視せず起動前に知らせる。"""
+    with pytest.raises(ConfigError, match="config/config.toml"):
+        load_runtime_env({"SHABERRYTA_CONFIG": "a.toml"})
 
 
 def test_api_key_from_env():

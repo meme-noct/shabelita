@@ -10,8 +10,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-DEFAULT_CONFIG_PATH = Path("config.toml")
-DEFAULT_DATA_DIR = Path("data")
 DEFAULT_PLUGIN_DIR = Path("plugins")
 DEFAULT_PANEL_PLUGINS = ("pc_status",)
 # assistants/ 以下のフォルダ名。同梱のデフォルトは「御園 蕾」
@@ -26,7 +24,8 @@ DEFAULT_LISTEN_PORT = 37283
 
 ENV_LISTEN_HOST = "SHABERRYTA_HOST"
 ENV_LISTEN_PORT = "SHABERRYTA_PORT"
-ENV_CONFIG_PATH = "SHABERRYTA_CONFIG"
+# 廃止した環境変数。設定されていたらエラーにする
+ENV_REMOVED_CONFIG_PATH = "SHABERRYTA_CONFIG"
 ENV_OPENROUTER_API_KEY = "OPENROUTER_API_KEY"
 
 
@@ -38,12 +37,6 @@ class ConfigError(Exception):
 class ServerConfig:
     # 既定の localhost 系に加えて許可するホスト名
     allowed_hosts: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class StorageConfig:
-    # メモや会話など、プログラムが書き込むデータの置き場所
-    data_dir: Path = DEFAULT_DATA_DIR
 
 
 @dataclass(frozen=True)
@@ -75,7 +68,6 @@ class ChatConfig:
 @dataclass(frozen=True)
 class Config:
     server: ServerConfig = field(default_factory=ServerConfig)
-    storage: StorageConfig = field(default_factory=StorageConfig)
     panel: PanelConfig = field(default_factory=PanelConfig)
     assistant: AssistantConfig = field(default_factory=AssistantConfig)
     chat: ChatConfig = field(default_factory=ChatConfig)
@@ -87,7 +79,6 @@ class RuntimeEnv:
 
     listen_host: str
     listen_port: int
-    config_path: Path
     # 未設定なら None。会話のときに会話欄でエラーとして知らせる
     openrouter_api_key: str | None
 
@@ -100,7 +91,11 @@ def parse_config(text: str) -> Config:
         raise ConfigError(f"設定ファイルを TOML として読めません: {e}") from e
 
     allowed_hosts = _str_list(_table(data, "server"), "server.allowed_hosts", ())
-    data_dir = _non_empty_str(_table(data, "storage"), "storage.data_dir", str(DEFAULT_DATA_DIR))
+    if "data_dir" in _table(data, "storage"):
+        raise ConfigError(
+            "[storage] data_dir は廃止しました。"
+            "データフォルダは環境変数 SHABERRYTA_HOME で指定してください"
+        )
 
     panel = _table(data, "panel")
     plugins = _str_list(panel, "panel.plugins", DEFAULT_PANEL_PLUGINS)
@@ -135,7 +130,6 @@ def parse_config(text: str) -> Config:
 
     return Config(
         server=ServerConfig(allowed_hosts=allowed_hosts),
-        storage=StorageConfig(data_dir=Path(data_dir)),
         panel=PanelConfig(
             plugins=plugins, plugin_dir=Path(plugin_dir), plugin_options=plugin_options
         ),
@@ -181,6 +175,11 @@ def load_config(path: Path) -> Config:
 
 def load_runtime_env(env: Mapping[str, str]) -> RuntimeEnv:
     """環境変数から待ち受けアドレスなどを決める。"""
+    if ENV_REMOVED_CONFIG_PATH in env:
+        raise ConfigError(
+            f"{ENV_REMOVED_CONFIG_PATH} は廃止しました。"
+            "設定ファイルはデータフォルダの config/config.toml に置いてください"
+        )
     port_text = env.get(ENV_LISTEN_PORT, str(DEFAULT_LISTEN_PORT))
     try:
         port = int(port_text)
@@ -192,6 +191,5 @@ def load_runtime_env(env: Mapping[str, str]) -> RuntimeEnv:
     return RuntimeEnv(
         listen_host=env.get(ENV_LISTEN_HOST, DEFAULT_LISTEN_HOST),
         listen_port=port,
-        config_path=Path(env.get(ENV_CONFIG_PATH, str(DEFAULT_CONFIG_PATH))),
         openrouter_api_key=env.get(ENV_OPENROUTER_API_KEY) or None,
     )

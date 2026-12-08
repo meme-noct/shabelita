@@ -21,18 +21,52 @@
 
 `shaberryta.bat` または `./shaberryta` を実行し、ブラウザで <http://127.0.0.1:37283/> を開いてください。
 
+### データフォルダ
+
+設定ファイルやメモ、会話などはデータフォルダにまとめて置きます。使っているデータフォルダは起動時にコンソールに表示されます。
+
+既定の場所は OS のユーザーデータフォルダです。
+
+- Windows: `C:\Users\<ユーザー名>\AppData\Local\shaberryta`
+- Linux: `~/.local/share/shaberryta`
+- macOS: `~/Library/Application Support/shaberryta`
+
+別の場所にするときは `SHABERRYTA_HOME` を指定します。
+
+```text
+<データフォルダ>/
+  .env                ← 秘密情報など(任意)
+  config/
+    config.toml       ← ユーザーが手動で編集する設定
+    preferences.yaml  ← UI上で変更可能な設定
+  memos.yaml          ← メモ
+  chats/              ← うちの子とのチャットログ
+```
+
 ### 設定
 
-- `config.example.toml` を `config.toml` にコピーして編集する。ファイルがなければ既定値で動く
+- `config.example.toml` をデータフォルダの `config/config.toml` にコピーして編集する。ファイルがなければ既定値で動く
 - API キーなどの秘密情報は `.env` に書く
 - 起動環境に関わる値は環境変数で指定する(`.env` に書いてもよい)
 
 | 環境変数 | 内容 | 既定値 |
 | --- | --- | --- |
+| `SHABERRYTA_HOME` | データフォルダ | OS のユーザーデータフォルダ |
 | `SHABERRYTA_HOST` | 待ち受けアドレス | `127.0.0.1` |
 | `SHABERRYTA_PORT` | 待ち受けポート | `37283` |
-| `SHABERRYTA_CONFIG` | 設定ファイルの場所 | `config.toml` |
 | `OPENROUTER_API_KEY` | OpenRouter の API キー(チャットに使う。`.env` に書く) | なし |
+
+`.env` は次の順に後勝ちで読み込まれます。
+OS の環境変数で設定された値は `.env` より優先されます。
+
+1. 起動スクリプト(`shaberryta.bat` / `shaberryta`)と同じフォルダの `.env`
+2. OS のユーザーデータフォルダの `.env`
+3. 環境変数または上記1.2.に書かれた `SHABERRYTA_HOME` の中の `.env`
+
+- 上記1.2.のみ `.env` から `SHABERRYTA_HOME` を設定できます。
+- 上記3.の `.env` では `SHABERRYTA_HOME` は設定できません。エラーになります。
+- `.env` に記載する場合のみ、 `SHABERRYTA_HOME` に相対パスを指定することが可能で、 `.env` を基準に解決されます。
+- OSの環境変数から `SHABERRYTA_HOME` を指定する場合は絶対パスしか指定できません。相対パスはエラーになります。
 
 ### Docker で動かす場合の注意
 
@@ -43,6 +77,8 @@ docker run -e SHABERRYTA_HOST=0.0.0.0 -p 127.0.0.1:37283:37283 ...
 ```
 
 `-p 37283:37283` のように書くと、同じネットワークの他の端末からも接続できてしまいます。
+
+データを永続化するには、環境変数 `SHABERRYTA_HOME` にボリュームをマウントしたフォルダ(絶対パス)を指定してください。
 
 ## うちの子モード
 
@@ -100,7 +136,6 @@ prompt = """
 
 - 保存ボタンを押すまで反映されません。保存した内容はその次のレスポンスから反映されます
 - 追加システムプロンプトの設定はすべてのアシスタントやチャットセッションで共有されます
-- 保存先は `data/settings.yaml`(`[storage] data_dir` の下)です
 
 ## 情報パネルのプラグイン
 

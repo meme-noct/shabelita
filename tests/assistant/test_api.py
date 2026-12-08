@@ -208,12 +208,12 @@ def test_broken_preferences_stop_chat_with_reason(tmp_path):
     """追加システムプロンプトを読めないときは、指示を抜いたまま黙って送らず、理由を知らせる。"""
     fake = FakeOpenRouter(reply("はい"))
     client = make_client(tmp_path, fake)
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data" / "settings.yaml").write_text("[", encoding="utf-8")
+    (tmp_path / "data" / "config").mkdir(parents=True)
+    (tmp_path / "data" / "config" / "preferences.yaml").write_text("[", encoding="utf-8")
 
     response = say(client, "やあ")
     assert response.status_code == 500
-    assert "settings.yaml" in response.json()["detail"]
+    assert "preferences.yaml" in response.json()["detail"]
     assert fake.requests == []
 
 
@@ -306,7 +306,7 @@ def test_interrupted_conversation_is_saved(tmp_path):
         ChatConfig(),
         OpenRouterClient("dummy-key", transport=transport),
         store(tmp_path),
-        PreferencesStore(tmp_path / "data" / "settings.yaml"),
+        PreferencesStore(tmp_path / "data" / "config" / "preferences.yaml"),
     )
     (post_chat,) = (r.endpoint for r in router.routes if r.path == "/api/chat")
 

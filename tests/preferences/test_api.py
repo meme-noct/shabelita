@@ -11,7 +11,7 @@ from shaberryta.preferences.store import PreferencesStore
 @pytest.fixture
 def client(tmp_path):
     app = FastAPI()
-    app.include_router(create_preferences_router(PreferencesStore(tmp_path / "settings.yaml")))
+    app.include_router(create_preferences_router(PreferencesStore(tmp_path / "preferences.yaml")))
     return TestClient(app)
 
 

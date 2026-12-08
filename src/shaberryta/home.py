@@ -1,0 +1,95 @@
+"""データフォルダ(HOME)の決定と、.env の読み込み。
+
+.env は次の順に読み、後から読んだ値で上書きする。
+OS の環境変数はどの .env よりも優先する。
+
+1. SHABERRYTA_BASE_ENV_PATH が指すファイル
+   (起動スクリプトが設定する。未設定のときやファイルがないときは飛ばす)
+2. ユーザーデータフォルダの .env
+3. HOME の .env(2 と同じ場所なら重複するので読まない)
+
+SHABERRYTA_HOME は OS の環境変数、2、1 の順に優先し(空の値は未設定とみなす)、
+3 に書くことはできない。
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import dotenv_values
+
+from shaberryta.config import ConfigError
+
+ENV_HOME = "SHABERRYTA_HOME"
+ENV_BASE_ENV_PATH = "SHABERRYTA_BASE_ENV_PATH"
+ENV_FILE_NAME = ".env"
+
+
+@dataclass(frozen=True)
+class ResolvedHome:
+    # データフォルダ
+    home: Path
+    # 読み込んだ .env の値を、後勝ちでまとめたもの(OS の環境変数は含まない)
+    dotenv: dict[str, str]
+
+
+def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome:
+    """OS の環境変数と .env から、データフォルダと .env の値を決める。
+
+    user_data_dir は、SHABERRYTA_HOME が未設定のときに使う OS のユーザーデータフォルダ。
+    """
+    base_values: dict[str, str] = {}
+    base_path_text = os_env.get(ENV_BASE_ENV_PATH)
+    if base_path_text:
+        base_path = Path(base_path_text)
+        if not base_path.is_absolute():
+            raise ConfigError(f"{ENV_BASE_ENV_PATH} は絶対パスで指定してください: {base_path}")
+        base_values = _read_env_file(base_path)
+
+    user_env_path = user_data_dir / ENV_FILE_NAME
+    user_values = _read_env_file(user_env_path)
+
+    home = _decide_home(os_env, user_values, user_env_path, base_values, base_path_text)
+
+    home_values: dict[str, str] = {}
+    home_env_path = home / ENV_FILE_NAME
+    if home_env_path.resolve() != user_env_path.resolve():
+        home_values = _read_env_file(home_env_path)
+        if ENV_HOME in home_values:
+            raise ConfigError(
+                f"データフォルダの .env には {ENV_HOME} を書けません: {home_env_path}"
+            )
+
+    return ResolvedHome(home=home, dotenv={**base_values, **user_values, **home_values})
+
+
+def _decide_home(
+    os_env: Mapping[str, str],
+    user_values: dict[str, str],
+    user_env_path: Path,
+    base_values: dict[str, str],
+    base_path_text: str | None,
+) -> Path:
+    os_home = os_env.get(ENV_HOME)
+    if os_home:
+        path = Path(os_home)
+        if not path.is_absolute():
+            raise ConfigError(f"環境変数の {ENV_HOME} は絶対パスで指定してください: {path}")
+        return path
+    # .env に書いた相対パスは、その .env のフォルダが基準
+    if user_values.get(ENV_HOME):
+        return user_env_path.parent / user_values[ENV_HOME]
+    if base_values.get(ENV_HOME) and base_path_text:
+        return Path(base_path_text).parent / base_values[ENV_HOME]
+    return user_env_path.parent
+
+
+def _read_env_file(path: Path) -> dict[str, str]:
+    """ファイルがなければ空。値のない行(= のない行)は、書かれていないものとして扱う。"""
+    if not path.is_file():
+        return {}
+    try:
+        values = dotenv_values(path, encoding="utf-8")
+    except (OSError, UnicodeError) as e:
+        raise ConfigError(f".env を読めません: {path}: {e}") from e
+    return {key: value for key, value in values.items() if value is not None}
