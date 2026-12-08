@@ -14,7 +14,6 @@
 ## 動作要件
 
 - Webブラウザ
-- Python
 - [uv](https://docs.astral.sh/uv/)
 
 ## 起動

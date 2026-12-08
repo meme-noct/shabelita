@@ -65,6 +65,10 @@ def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome
 
     home = _decide_home(os_env, user_values, user_env_path, base_values, base_dir)
 
+    # Microsft Store 版 Python だと AppContainer の影響で user_data_dir がリダイレクトされる。
+    # 本来絶対パスが入っているはずだが、念のためパス解決して絶対パスに直す。
+    home = home.resolve()
+
     home_values: dict[str, str] = {}
     home_env_path = home / ENV_FILE_NAME
     if home_env_path.resolve() != user_env_path.resolve():
@@ -112,6 +116,7 @@ def _decide_home(
         return path
     # .env に書いた相対パスは、その .env のフォルダが基準
     if user_values.get(ENV_HOME):
+        # pathlib の parent / child では、child が絶対パスのときは parent は無視される
         return user_env_path.parent / user_values[ENV_HOME]
     if base_values.get(ENV_HOME) and base_dir is not None:
         return base_dir / base_values[ENV_HOME]
