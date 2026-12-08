@@ -1,5 +1,6 @@
 """config モジュールのテスト: TOML 設定と環境変数の読み込みを確かめる。"""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -14,22 +15,45 @@ from shaberryta.config import (
     DEFAULT_PLUGIN_DIR,
     Config,
     ConfigError,
+    ensure_config_file,
+    example_config_text,
     load_config,
     load_runtime_env,
     parse_config,
 )
 
 
-def test_example_config_is_valid():
-    """リポジトリの見本設定は、そのままコピーして使える正しい内容である。"""
-    text = (Path(__file__).parent.parent / "config.example.toml").read_text(encoding="utf-8")
-    config = parse_config(text)
+def test_example_config_runs_with_defaults():
+    """自動で作られた見本の設定ファイルのままなら、既定値で動く(既定値の変更も反映される)。"""
+    assert parse_config(example_config_text()) == Config()
+
+
+def test_example_config_documents_actual_defaults():
+    """見本のコメントに書いた既定値は、行頭の # を外してもそのまま使える正しい値である。"""
+    uncommented = re.sub(r"(?m)^# (\w+ = .*)$", r"\1", example_config_text())
+    config = parse_config(uncommented)
     assert config.server == Config().server
     assert config.panel.plugins == DEFAULT_PANEL_PLUGINS
     assert config.panel.plugin_dir == DEFAULT_PLUGIN_DIR
     assert config.assistant.folder == DEFAULT_ASSISTANT_FOLDER
     assert config.chat.model == DEFAULT_CHAT_MODEL
     assert config.chat.max_turns == DEFAULT_CHAT_MAX_TURNS
+    assert config.chat.repetition_penalty is None
+
+
+def test_missing_config_file_is_created_from_example(tmp_path):
+    """設定ファイルがなければ、編集すべき場所に見本が用意される。"""
+    path = tmp_path / "config" / "config.toml"
+    assert ensure_config_file(path) is True
+    assert path.read_text(encoding="utf-8") == example_config_text()
+
+
+def test_existing_config_file_is_not_overwritten(tmp_path):
+    """ユーザーが編集した設定ファイルを見本で上書きしない。"""
+    path = tmp_path / "config.toml"
+    path.write_text("[chat]\nmodel = 'my/model'\n", encoding="utf-8")
+    assert ensure_config_file(path) is False
+    assert path.read_text(encoding="utf-8") == "[chat]\nmodel = 'my/model'\n"
 
 
 def test_allowed_hosts_are_read():

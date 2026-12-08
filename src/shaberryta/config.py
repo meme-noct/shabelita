@@ -7,8 +7,14 @@ import re
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from importlib import resources
 from pathlib import Path
 from typing import Any
+
+from shaberryta.storage import atomic_write
+
+# パッケージに同梱した設定ファイルの見本。初回起動時にデータフォルダへコピーする
+EXAMPLE_CONFIG_NAME = "config.example.toml"
 
 DEFAULT_PLUGIN_DIR = Path("plugins")
 DEFAULT_PANEL_PLUGINS = ("pc_status",)
@@ -171,6 +177,20 @@ def load_config(path: Path) -> Config:
     if not path.exists():
         return Config()
     return parse_config(path.read_text(encoding="utf-8"))
+
+
+def example_config_text() -> str:
+    """パッケージに同梱した設定ファイルの見本の内容。"""
+    return resources.files("shaberryta").joinpath(EXAMPLE_CONFIG_NAME).read_text(encoding="utf-8")
+
+
+def ensure_config_file(path: Path) -> bool:
+    """設定ファイルがなければ見本をコピーして作る。作ったときは True を返す。"""
+    if path.exists():
+        return False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(path, example_config_text())
+    return True
 
 
 def load_runtime_env(env: Mapping[str, str]) -> RuntimeEnv:

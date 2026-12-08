@@ -1,21 +1,22 @@
-# しゃべりーたの設定の見本。データフォルダの config/config.toml にコピーして編集する。
-# 設定ファイルがない場合は既定値で動く。
+# しゃべりーたの設定。初回起動時に、データフォルダの config/config.toml にコピーされる。
+# 各キーは既定値をコメントで示している。変えたいキーだけ行頭の # を外して編集する。
+# 未設定のキーは既定値で動く。
 
 [server]
 # 既定の localhost / 127.0.0.1 / ::1 に加えて許可するホスト名(Host / Origin ヘッダーで確認する)
 # 例: allowed_hosts = ["my-pc.local"]
-allowed_hosts = []
+# allowed_hosts = []
 
 [panel]
 # 情報パネルに表示するプラグイン(表示順)。組み込みは pc_status
-plugins = ["pc_status"]
+# plugins = ["pc_status"]
 # 自作プラグイン(<名前>.py)を置くフォルダ。組み込みと同じ名前なら自作のほうを使う
-plugin_dir = "plugins"
+# plugin_dir = "plugins"
 
 # プラグインごとの設定は [plugins.<名前>] に書く。
 # interval(更新間隔の秒数)と title(表示名)はどのプラグインでも使える。それ以外はプラグインに渡す
-[plugins.pc_status]
-interval = 5
+# [plugins.pc_status]
+# interval = 5
 # 使用状況を表示するディスク(省略すると起動したフォルダのドライブ)
 # 例: disks = ['C:\', 'D:\'](Windows のパスは '' で囲むと \ を重ねずに書ける)
 
@@ -24,14 +25,14 @@ interval = 5
 # フォルダには名前と口調の指示を書いた assistant.toml と、立ち絵の portraits/ を置く。
 # 既定の tsubomi は同梱のデフォルト「御園 蕾」。差し替えるときは tsubomi を書き換えず、
 # assistants/ に別のフォルダを作って指定する(例: "waifu")
-folder = "tsubomi"
+# folder = "tsubomi"
 
 [chat]
 # OpenRouter のモデル ID(https://openrouter.ai/models で確認する)。
 # openrouter/auto は OpenRouter がモデルを自動で選ぶ(仮の値)
-model = "openrouter/auto"
+# model = "openrouter/auto"
 # 今回の発言に加えて LLM へ送る、直前の往復数。0 なら今回の発言だけを送る
-max_turns = 100
+# max_turns = 100
 # 同じ言い回しの繰り返しを抑える度合い(0〜2、1 で抑制なし。大きいほど強く抑える)。
 # 省略すると送らず、モデルの既定に任せる。モデルによっては対応しておらず、無視される
-# repetition_penalty = 1.1
+# 例: repetition_penalty = 1.1
