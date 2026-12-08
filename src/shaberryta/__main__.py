@@ -12,6 +12,7 @@ from shaberryta.assistant.chat import OpenRouterClient
 from shaberryta.assistant.definition import load_assistant_def
 from shaberryta.config import ConfigError, ensure_config_file, load_config, load_runtime_env
 from shaberryta.home import copy_env_example, resolve_home
+from shaberryta.migration.legacy_layout import MigrationError, v_0_2_migrate_legacy_layout
 from shaberryta.paths import DataPaths, assistant_search_dirs
 
 APP_NAME = "shaberryta"
@@ -28,16 +29,21 @@ def main() -> None:
             home=resolved.home,
             assistant_dirs=assistant_search_dirs(resolved.home, BUNDLED_ASSISTANTS_DIR),
         )
-        # 古い置き場所からの移行を行うときは、見本のコピーより前に行う
+        # マイグレーションは見本のコピーより前に行う
         # (先にコピーすると、移行すべき設定がすでにあるように見えるため)
+        migration = v_0_2_migrate_legacy_layout(os.environ, paths)
         config_created = ensure_config_file(paths.config_file)
         copy_env_example(os.environ, paths.home)
         config = load_config(paths.config_file)
         assistant = load_assistant_def(paths.assistant_dirs, config.assistant.folder)
+    except MigrationError as e:
+        sys.exit(f"移行エラー: {e}")
     except ConfigError as e:
         sys.exit(f"設定エラー: {e}")
 
     print(f"データフォルダ: {paths.home}", flush=True)
+    for message in migration.messages:
+        print(message, flush=True)
     if config_created:
         print(f"設定ファイルを作りました: {paths.config_file}", flush=True)
     app = create_app(config, assistant, paths, OpenRouterClient(env.openrouter_api_key))

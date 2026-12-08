@@ -154,10 +154,7 @@ prompt = """
 2. そのフォルダに `<名前>.py` を作り、`collect` 関数を書く
 3. `[panel] plugins` にモジュール名を追加する
 
-`plugin_dir` を書かなければ、組み込みのプラグインだけを使います(どこのファイルもプラグインとして実行しません)。
-組み込みモジュールと同じ名前だった場合は追加モジュールが優先されます。
-
-以前のように起動したフォルダの `plugins/` に置いていた場合は、データフォルダへ移して `plugin_dir = "plugins"` を書いてください。
+組み込みプラグインと同じ名前のプラグインが `plugin_dir` 以下に存在する場合、追加プラグインが優先されます。
 
 ```python
 from shaberryta.panel import Item, PluginContext
