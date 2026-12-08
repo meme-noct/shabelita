@@ -12,11 +12,11 @@ from shaberryta.assistant.chat import OpenRouterClient
 from shaberryta.assistant.definition import load_assistant_def
 from shaberryta.config import ConfigError, ensure_config_file, load_config, load_runtime_env
 from shaberryta.home import copy_env_example, resolve_home
-from shaberryta.paths import DataPaths
+from shaberryta.paths import DataPaths, assistant_search_dirs
 
 APP_NAME = "shaberryta"
-# アシスタント定義ファイルを置くフォルダのパス(相対パスのときは起動したフォルダが基準)
-ASSISTANTS_DIR = Path("assistants")
+# 同梱のアシスタント定義を置くフォルダのパス(相対パスのときは起動したフォルダが基準)
+BUNDLED_ASSISTANTS_DIR = Path("assistants")
 
 
 def main() -> None:
@@ -24,7 +24,10 @@ def main() -> None:
         resolved = resolve_home(os.environ, Path(user_data_dir(APP_NAME, appauthor=False)))
         # .env の値は秘密情報を含むため os.environ には入れず、必要な値だけを取り出して使う
         env = load_runtime_env(resolved.env)
-        paths = DataPaths(home=resolved.home, assistant_dirs=(ASSISTANTS_DIR,))
+        paths = DataPaths(
+            home=resolved.home,
+            assistant_dirs=assistant_search_dirs(resolved.home, BUNDLED_ASSISTANTS_DIR),
+        )
         # 古い置き場所からの移行を行うときは、見本のコピーより前に行う
         # (先にコピーすると、移行すべき設定がすでにあるように見えるため)
         config_created = ensure_config_file(paths.config_file)

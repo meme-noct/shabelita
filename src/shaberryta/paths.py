@@ -11,6 +11,15 @@ CONVERSATION_DIR_NAME = "chats"
 CONFIG_DIR_NAME = "config"
 CONFIG_FILE_NAME = "config.toml"
 PREFERENCES_FILE_NAME = "preferences.yaml"
+ASSISTANT_DIR_NAME = "assistants"
+
+
+def assistant_search_dirs(home: Path, bundled_dir: Path) -> tuple[Path, ...]:
+    """アシスタント定義を探す親フォルダを、優先する順に返す。
+
+    ユーザーが置いたものを同梱のものより優先するため、データフォルダの assistants/ を先にする。
+    """
+    return (home / ASSISTANT_DIR_NAME, bundled_dir)
 
 
 @dataclass(frozen=True)

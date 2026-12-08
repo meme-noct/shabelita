@@ -42,6 +42,7 @@
     preferences.yaml  ← UI上で変更可能な設定
   memos.yaml          ← メモ
   chats/              ← うちの子とのチャットログ
+  assistants/         ← 自分で用意したアシスタント(任意。使うときに作る)
 ```
 
 ### 設定
@@ -104,8 +105,13 @@ OPENROUTER_API_KEY=sk-or-...
 
 デフォルトは「御園 蕾」(`assistants/tsubomi/`、立ち絵は MOSS-Image-SFT で生成)。
 
-差し替えるときは `assistants/` 内のフォルダ名を `config.toml` で指定します。
+差し替えるときは、データフォルダに `assistants/` を作ってその中にフォルダを置き、フォルダ名を `config.toml` で指定します。
 指定できるのはフォルダ名(英数字・`_`・`-`)だけで、パスは指定できません。
+
+フォルダは次の順に探し、先に見つかったものを使います。同じフォルダ名があれば、データフォルダ側が優先されます。
+
+1. データフォルダの `assistants/`
+2. 起動スクリプトと同じフォルダの `assistants/`(同梱の `tsubomi` があるところ)
 
 ```toml
 [assistant]
@@ -113,7 +119,7 @@ folder = "waifu"
 ```
 
 ```text
-assistants/
+<データフォルダ>/assistants/
   waifu/
     assistant.toml   ← 名前と口調の指示
     portraits/
