@@ -2,10 +2,9 @@
 .env
 config.toml
 data/
+plugin/
+
 CLAUDE.local.md
-# アシスタントは同梱のデフォルト(tsubomi)だけを git に入れる
-assistants/*
-!assistants/tsubomi/
 
 # Python
 __pycache__/

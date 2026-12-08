@@ -2,14 +2,19 @@
 
 import os
 import sys
+from pathlib import Path
 
 import uvicorn
 from dotenv import load_dotenv
 
 from shaberryta.app import create_app
-from shaberryta.companion.assistant import ASSISTANTS_DIR, load_assistant
+from shaberryta.companion.assistant import load_assistant
 from shaberryta.companion.chat import OpenRouterClient
 from shaberryta.config import ConfigError, load_config, load_runtime_settings
+from shaberryta.paths import DataPaths
+
+# アシスタント定義ファイルを置くフォルダのパス(相対パスのときは起動したフォルダが基準)
+ASSISTANTS_DIR = Path("assistants")
 
 
 def main() -> None:
@@ -17,11 +22,12 @@ def main() -> None:
     try:
         settings = load_runtime_settings(os.environ)
         config = load_config(settings.config_path)
-        assistant = load_assistant(ASSISTANTS_DIR, config.assistant.folder)
+        paths = DataPaths(home=config.storage.data_dir, assistant_dirs=(ASSISTANTS_DIR,))
+        assistant = load_assistant(paths.assistant_dirs, config.assistant.folder)
     except ConfigError as e:
         sys.exit(f"設定エラー: {e}")
 
-    app = create_app(config, assistant, OpenRouterClient(settings.openrouter_api_key))
+    app = create_app(config, assistant, paths, OpenRouterClient(settings.openrouter_api_key))
     uvicorn.run(app, host=settings.listen_host, port=settings.listen_port)
 
 

@@ -17,8 +17,6 @@ import yaml
 
 from shaberryta.storage import StoreError, new_id, now_local, to_datetime, write_yaml
 
-MEMO_FILE_NAME = "memos.yaml"
-
 
 class MemoStoreError(StoreError):
     """メモのファイルを読めない・書けないときに送出する。"""

@@ -1,4 +1,4 @@
-"""app モジュールのテスト: 組み立てたアプリが画面を配信し、許可リストの確認が効くか確かめる。"""
+"""app モジュールのテスト: 構築したアプリケーションオブジェクトが、Web画面を配信し、許可リストをチェックしているか確かめる。"""
 
 import json
 import re
@@ -9,16 +9,20 @@ from fastapi.testclient import TestClient
 
 from shaberryta.app import STATIC_DIR, create_app
 from shaberryta.companion.assistant import Assistant
-from shaberryta.config import Config, PanelConfig, ServerConfig, StorageConfig
+from shaberryta.config import Config, PanelConfig, ServerConfig
+from shaberryta.paths import DataPaths
 
 
 @pytest.fixture
 def config(tmp_path):
-    # 実際の data / plugins フォルダに触れないよう、一時フォルダを使う
-    return Config(
-        storage=StorageConfig(data_dir=tmp_path / "data"),
-        panel=PanelConfig(plugin_dir=tmp_path / "plugins"),
-    )
+    # 実際の plugins フォルダに触れないよう、一時フォルダを使う
+    return Config(panel=PanelConfig(plugin_dir=tmp_path / "plugins"))
+
+
+@pytest.fixture
+def paths(tmp_path):
+    # 実際のデータフォルダに触れないよう、一時フォルダを使う
+    return DataPaths(home=tmp_path / "data", assistant_dirs=(tmp_path / "assistants",))
 
 
 @pytest.fixture
@@ -26,31 +30,31 @@ def assistant(tmp_path):
     return Assistant(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
 
 
-def test_index_is_served(config, assistant):
+def test_index_is_served(config, assistant, paths):
     """ブラウザでトップを開くと画面が表示される。"""
-    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     response = client.get("/")
     assert response.status_code == 200
     assert "text/html" in response.headers["content-type"]
 
 
-def test_guard_is_applied(config, assistant):
+def test_guard_is_applied(config, assistant, paths):
     """組み立てたアプリにも Host の確認が効いている。"""
-    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     response = client.get("/", headers={"host": "evil.example"})
     assert response.status_code == 400
 
 
-def test_allowed_hosts_from_config_are_used(config, assistant):
+def test_allowed_hosts_from_config_are_used(config, assistant, paths):
     """設定で追加したホスト名がアプリの許可リストに反映される。"""
     config = replace(config, server=ServerConfig(allowed_hosts=("my-pc.local",)))
-    client = TestClient(create_app(config, assistant), base_url="http://my-pc.local")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://my-pc.local")
     assert client.get("/").status_code == 200
 
 
-def test_api_docs_are_disabled(config, assistant):
+def test_api_docs_are_disabled(config, assistant, paths):
     """外部 CDN を読み込む API ドキュメント画面を公開しない。"""
-    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     assert client.get("/docs").status_code == 404
     assert client.get("/openapi.json").status_code == 404
 
@@ -72,15 +76,15 @@ def test_api_docs_are_disabled(config, assistant):
         "/vendor/htm.js",
     ],
 )
-def test_screen_assets_are_served(config, assistant, path):
+def test_screen_assets_are_served(config, assistant, paths, path):
     """画面に必要なファイルが配信される。"""
-    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     assert client.get(path).status_code == 200
 
 
-def test_import_map_points_to_bundled_files(config, assistant):
+def test_import_map_points_to_bundled_files(config, assistant, paths):
     """import map で名前を付けたライブラリが、同梱したファイルとして配信される。"""
-    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     page = client.get("/").text
     found = re.search(r'<script type="importmap">(.*?)</script>', page, re.DOTALL)
     assert found
@@ -90,9 +94,9 @@ def test_import_map_points_to_bundled_files(config, assistant):
         assert client.get(url).status_code == 200, url
 
 
-def test_index_reveals_nothing_in_normal_mode(config, assistant):
+def test_index_reveals_nothing_in_normal_mode(config, assistant, paths):
     """通常モードで最初に届く HTML には、ソースを覗いても分かる手がかりを入れない。"""
-    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     html = client.get("/").text
     for word in ("うちの子", "立ち絵", "会話"):
         assert word not in html
@@ -116,7 +120,7 @@ def test_screen_does_not_open_dialogs():
         assert not dialog.search(path.read_text(encoding="utf-8")), path.name
 
 
-def test_builtin_pc_status_is_enabled_by_default(config, assistant):
+def test_builtin_pc_status_is_enabled_by_default(config, assistant, paths):
     """設定を書かなくても、情報パネルに PC の状態が表示される。"""
-    client = TestClient(create_app(config, assistant), base_url="http://localhost")
+    client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
     assert [p["name"] for p in client.get("/api/panel").json()] == ["pc_status"]

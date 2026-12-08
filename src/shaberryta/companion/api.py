@@ -127,7 +127,9 @@ def create_companion_router(
 
         return StreamingResponse(
             _events(
-                client.stream_chat(chat.model, messages, repetition_penalty=chat.repetition_penalty),
+                client.stream_chat(
+                    chat.model, messages, repetition_penalty=chat.repetition_penalty
+                ),
                 record,
             ),
             media_type="application/x-ndjson",

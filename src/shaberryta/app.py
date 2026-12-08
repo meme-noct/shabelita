@@ -7,18 +7,19 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from shaberryta.companion.api import create_companion_router
-from shaberryta.companion.assistant import ASSISTANTS_DIR, Assistant, Assistants
+from shaberryta.companion.assistant import Assistant, Assistants
 from shaberryta.companion.chat import OpenRouterClient
 from shaberryta.config import Config
 from shaberryta.conversations.api import create_conversation_router
-from shaberryta.conversations.store import CONVERSATION_DIR_NAME, ConversationStore
+from shaberryta.conversations.store import ConversationStore
 from shaberryta.memos.api import create_memo_router
-from shaberryta.memos.store import MEMO_FILE_NAME, MemoStore
+from shaberryta.memos.store import MemoStore
 from shaberryta.panel.api import create_panel_router
 from shaberryta.panel.core import Panel, load_plugins
+from shaberryta.paths import DataPaths
 from shaberryta.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
 from shaberryta.settings.api import create_settings_router
-from shaberryta.settings.store import SETTINGS_FILE_NAME, SettingsStore
+from shaberryta.settings.store import SettingsStore
 from shaberryta.storage import StoreError
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -27,13 +28,14 @@ STATIC_DIR = Path(__file__).parent / "static"
 def create_app(
     config: Config,
     assistant: Assistant,
+    paths: DataPaths,
     openrouter: OpenRouterClient | None = None,
-    assistants_dir: Path = ASSISTANTS_DIR,
 ) -> FastAPI:
-    """アプリを組み立てる。openrouter を省くと API キーなしの扱いになる。
+    """アプリケーションオブジェクトを構築する。
+    引数 openrouter が省略された場合は API キー未設定の扱いになる。
 
-    assistant は起動時に読み込んだものを渡す(読み込みの失敗を起動前に知らせるため)。
-    assistants_dir は、過去の会話の相手が assistant と違うときの読み込み元。
+    assistant は起動時に読み込んだものを渡す(読み込み失敗を起動前に通知するため)。
+    過去のチャットログを読み込むときに設定値と異なるアシスタントが指定されていた場合、paths.assistant_dirs から読み込み直す。
     """
     # API ドキュメントは外部 CDN を読みに行くため無効にする
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -48,7 +50,7 @@ def create_app(
     async def store_error(request: Request, exc: StoreError) -> JSONResponse:
         return JSONResponse(status_code=500, content={"detail": str(exc)})
 
-    memo_store = MemoStore(config.storage.data_dir / MEMO_FILE_NAME)
+    memo_store = MemoStore(paths.memo_file)
     app.include_router(create_memo_router(memo_store))
 
     # プラグインは起動時に一度だけ読み込む(追加・変更したら再起動する)
@@ -57,11 +59,11 @@ def create_app(
     )
     app.include_router(create_panel_router(Panel(plugins)))
 
-    settings_store = SettingsStore(config.storage.data_dir / SETTINGS_FILE_NAME)
+    settings_store = SettingsStore(paths.settings_file)
     app.include_router(create_settings_router(settings_store))
 
-    assistants = Assistants(assistants_dir, config.assistant.folder, assistant)
-    conversations = ConversationStore(config.storage.data_dir / CONVERSATION_DIR_NAME)
+    assistants = Assistants(paths.assistant_dirs, config.assistant.folder, assistant)
+    conversations = ConversationStore(paths.conversation_dir)
     app.include_router(
         create_conversation_router(conversations, lambda folder: assistants.get(folder) is not None)
     )

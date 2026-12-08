@@ -7,8 +7,9 @@ from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
 from shaberryta.companion.assistant import Assistant
-from shaberryta.config import AssistantConfig, Config, PanelConfig, StorageConfig
+from shaberryta.config import AssistantConfig, Config, PanelConfig
 from shaberryta.conversations.store import ConversationStore, Exchange
+from shaberryta.paths import DataPaths
 
 UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 
@@ -16,12 +17,12 @@ UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 @pytest.fixture
 def client(tmp_path):
     config = Config(
-        storage=StorageConfig(data_dir=tmp_path / "data"),
         panel=PanelConfig(plugins=()),
         assistant=AssistantConfig(folder="current"),
     )
     assistant = Assistant(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
-    app = create_app(config, assistant, assistants_dir=tmp_path / "assistants")
+    paths = DataPaths(home=tmp_path / "data", assistant_dirs=(tmp_path / "assistants",))
+    app = create_app(config, assistant, paths)
     return TestClient(app, base_url="http://localhost")
 
 

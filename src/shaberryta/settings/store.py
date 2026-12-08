@@ -11,8 +11,6 @@ import yaml
 
 from shaberryta.storage import StoreError, write_yaml
 
-SETTINGS_FILE_NAME = "settings.yaml"
-
 
 class SettingsStoreError(StoreError):
     """設定のファイルを読めない・書けないときに送出する。"""

@@ -12,8 +12,9 @@ from shaberryta.app import create_app
 from shaberryta.companion.api import ChatIn, create_companion_router
 from shaberryta.companion.assistant import Assistant, Assistants
 from shaberryta.companion.chat import OpenRouterClient
-from shaberryta.config import AssistantConfig, ChatConfig, Config, PanelConfig, StorageConfig
+from shaberryta.config import AssistantConfig, ChatConfig, Config, PanelConfig
 from shaberryta.conversations.store import ConversationStore, Exchange
+from shaberryta.paths import DataPaths
 from shaberryta.settings.store import SettingsStore
 
 
@@ -36,7 +37,6 @@ def reply(*texts: str) -> httpx2.Response:
 
 def make_client(tmp_path, fake: FakeOpenRouter | None = None, api_key="dummy-key") -> TestClient:
     config = Config(
-        storage=StorageConfig(data_dir=tmp_path / "data"),
         panel=PanelConfig(plugins=()),
         assistant=AssistantConfig(folder="current"),
         chat=ChatConfig(model="dummy/model", max_turns=1),
@@ -44,7 +44,8 @@ def make_client(tmp_path, fake: FakeOpenRouter | None = None, api_key="dummy-key
     assistant = Assistant(name="テスト子", prompt="口調の指示", portrait_dir=tmp_path / "portraits")
     transport = httpx2.MockTransport(fake.handler) if fake else None
     openrouter = OpenRouterClient(api_key, transport=transport)
-    app = create_app(config, assistant, openrouter, assistants_dir=tmp_path / "assistants")
+    paths = DataPaths(home=tmp_path / "data", assistant_dirs=(tmp_path / "assistants",))
+    app = create_app(config, assistant, paths, openrouter)
     return TestClient(app, base_url="http://localhost")
 
 
@@ -299,7 +300,7 @@ def test_interrupted_conversation_is_saved(tmp_path):
     transport = httpx2.MockTransport(FakeOpenRouter(reply("こん", "は")).handler)
     assistant = Assistant(name="テスト子", prompt="", portrait_dir=tmp_path)
     router = create_companion_router(
-        Assistants(tmp_path, "current", assistant),
+        Assistants((tmp_path,), "current", assistant),
         ChatConfig(),
         OpenRouterClient("dummy-key", transport=transport),
         store(tmp_path),

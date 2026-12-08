@@ -16,7 +16,6 @@ import yaml
 
 from shaberryta.storage import StoreError, new_id, to_datetime, write_yaml
 
-CONVERSATION_DIR_NAME = "chats"
 # ID はファイル名になるので、保存先の外を指せない形(UUID)に限る
 ID_PATTERN = r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
 _ID_RE = re.compile(ID_PATTERN)

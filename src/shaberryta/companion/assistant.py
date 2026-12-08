@@ -5,13 +5,12 @@ assistants/<フォルダ名>/ に、名前と口調の指示を書いた assista
 """
 
 import tomllib
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from shaberryta.config import ConfigError, is_valid_assistant_folder
 
-# アシスタントのフォルダを置く場所(相対パスは起動したフォルダから)
-ASSISTANTS_DIR = Path("assistants")
 ASSISTANT_FILE_NAME = "assistant.toml"
 PORTRAIT_DIR_NAME = "portraits"
 
@@ -26,10 +25,13 @@ class Assistant:
 
 
 class Assistants:
-    """フォルダ名からアシスタントを引く。過去の会話を、その会話の相手で再開するために使う。"""
+    """フォルダ名を元にアシスタントオブジェクトを構築する。
+    過去のチャットログを、そのときのアシスタントで再開するために使う。"""
 
-    def __init__(self, directory: Path, default_folder: str, default: Assistant) -> None:
-        self.directory = directory
+    def __init__(
+        self, directories: Sequence[Path], default_folder: str, default: Assistant
+    ) -> None:
+        self.directories = tuple(directories)
         # 新しい会話の相手。起動時に読み込んだものを使い続ける
         self.default_folder = default_folder
         self.default = default
@@ -39,16 +41,25 @@ class Assistants:
         if folder == self.default_folder:
             return self.default
         try:
-            return load_assistant(self.directory, folder)
+            return load_assistant(self.directories, folder)
         except (ConfigError, OSError, UnicodeError):
             return None
 
 
-def load_assistant(assistants_dir: Path, folder: str) -> Assistant:
-    """assistants_dir/folder からアシスタントを読む。読めなければ ConfigError。"""
+def load_assistant(assistant_dirs: Sequence[Path], folder: str) -> Assistant:
+    """assistant_dirs を順に見て、最初に folder が見つかった場所からアシスタント定義を読み込む。
+
+    フォルダはあるのに中身が読めない場合は、
+    ユーザーが異常に気付きやすいように即座に ConfigError にする。
+    """
     if not is_valid_assistant_folder(folder):
         raise ConfigError(f"アシスタントのフォルダ名に使えない文字が含まれています: {folder!r}")
-    directory = assistants_dir / folder
+    directory = next((d / folder for d in assistant_dirs if (d / folder).is_dir()), None)
+    if directory is None:
+        searched = ", ".join(str(d) for d in assistant_dirs)
+        raise ConfigError(
+            f"アシスタントのフォルダ {folder!r} が見つかりません(探した場所: {searched})"
+        )
     path = directory / ASSISTANT_FILE_NAME
     try:
         text = path.read_text(encoding="utf-8")

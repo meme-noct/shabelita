@@ -7,7 +7,8 @@ from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
 from shaberryta.companion.assistant import Assistant
-from shaberryta.config import Config, PanelConfig, StorageConfig
+from shaberryta.config import Config, PanelConfig
+from shaberryta.paths import DataPaths
 
 PLUGINS = {
     "hello": """
@@ -33,11 +34,11 @@ def client(tmp_path):
     for name, source in PLUGINS.items():
         (plugin_dir / f"{name}.py").write_text(textwrap.dedent(source), encoding="utf-8")
     config = Config(
-        storage=StorageConfig(data_dir=tmp_path / "data"),
         panel=PanelConfig(plugins=("hello", "broken", "missing"), plugin_dir=plugin_dir),
     )
+    paths = DataPaths(home=tmp_path / "data", assistant_dirs=())
     assistant = Assistant(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
-    return TestClient(create_app(config, assistant), base_url="http://localhost")
+    return TestClient(create_app(config, assistant, paths), base_url="http://localhost")
 
 
 def test_plugin_list_follows_config_order(client):
