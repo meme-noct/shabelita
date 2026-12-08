@@ -1,6 +1,6 @@
 #!/bin/sh
 cd "$(dirname "$0")" || exit 1
-# 起動スクリプトと同じフォルダの .env を指す内部処理用の環境変数。
+# 起動スクリプトのフォルダ(.env と同梱のアシスタントの場所)を指す内部処理用の環境変数。
 # ユーザーからの直接的な読み書きは非推奨。
-export SHABERRYTA_BASE_ENV_PATH="$(pwd)/.env"
+export SHABERRYTA_BASE_DIR="$(pwd)"
 exec uv run shaberryta run

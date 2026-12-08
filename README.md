@@ -112,6 +112,7 @@ OPENROUTER_API_KEY=sk-or-...
 
 1. データフォルダの `assistants/`
 2. 起動スクリプトと同じフォルダの `assistants/`(同梱の `tsubomi` があるところ)
+   - 起動スクリプトを使わずに起動したときは検索されません
 
 ```toml
 [assistant]

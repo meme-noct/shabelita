@@ -7,7 +7,7 @@
   (data/ の場所は config.toml の [storage] data_dir で変えられた)
 
 起動したフォルダは利用者が自由に変えられて当てにならないため、
-起動スクリプトが設定する SHABERRYTA_BASE_ENV_PATH の親フォルダを古い置き場所とみなす。
+起動スクリプトが設定する SHABERRYTA_BASE_DIR(起動スクリプトのフォルダ)を古い置き場所とみなす。
 
 元のファイルは消さずにコピーし、コピー先にすでにあるものは上書きしない。
 そのため移行済みかどうかの印を持たず、毎回の起動で同じ判定をしても結果は変わらない。
@@ -18,11 +18,11 @@ import re
 import shutil
 import tempfile
 import tomllib
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from shaberryta.home import ENV_BASE_ENV_PATH
+from shaberryta.home import ENV_BASE_DIR
 from shaberryta.paths import DataPaths
 from shaberryta.storage import atomic_write
 
@@ -48,14 +48,15 @@ class MigrationReport:
     messages: list[str] = field(default_factory=list)
 
 
-def v_0_2_migrate_legacy_layout(os_env: Mapping[str, str], paths: DataPaths) -> MigrationReport:
+def v_0_2_migrate_legacy_layout(base_dir: Path | None, paths: DataPaths) -> MigrationReport:
     """古い置き場所にデータがあれば HOME へコピーする。
 
+    base_dir は起動スクリプトのフォルダ(未設定なら None)。
     古い置き場所を決められないときは、メッセージだけ残して何もしない。
     コピーの途中で失敗したら MigrationError にする。
     """
     report = MigrationReport()
-    base = _legacy_base(os_env, report)
+    base = _legacy_base(base_dir, report)
     if base is None:
         return report
 
@@ -95,21 +96,19 @@ def v_0_2_migrate_legacy_layout(os_env: Mapping[str, str], paths: DataPaths) -> 
     return report
 
 
-def _legacy_base(os_env: Mapping[str, str], report: MigrationReport) -> Path | None:
-    text = os_env.get(ENV_BASE_ENV_PATH)
-    if not text:
+def _legacy_base(base_dir: Path | None, report: MigrationReport) -> Path | None:
+    if base_dir is None:
         report.messages.append(
-            f"{ENV_BASE_ENV_PATH} が未設定のため、古い置き場所からの移行を確認しませんでした"
+            f"{ENV_BASE_DIR} が未設定のため、移行すべき旧仕様データがあるか確認しませんでした"
         )
         return None
-    base = Path(text).parent
-    if not base.is_absolute() or not base.is_dir():
+    if not base_dir.is_dir():
         report.messages.append(
-            f"{ENV_BASE_ENV_PATH} のフォルダが見つからないため、"
-            f"古い置き場所からの移行を確認しませんでした: {base}"
+            f"{ENV_BASE_DIR} のフォルダが見つからないため、"
+            f"移行すべき旧仕様データがあるか確認しませんでした: {base_dir}"
         )
         return None
-    return base
+    return base_dir
 
 
 def _copy_item(

@@ -16,8 +16,6 @@ from shaberryta.migration.legacy_layout import MigrationError, v_0_2_migrate_leg
 from shaberryta.paths import DataPaths, assistant_search_dirs
 
 APP_NAME = "shaberryta"
-# 同梱のアシスタント定義を置くフォルダのパス(相対パスのときは起動したフォルダが基準)
-BUNDLED_ASSISTANTS_DIR = Path("assistants")
 
 
 def main() -> None:
@@ -27,13 +25,13 @@ def main() -> None:
         env = load_runtime_env(resolved.env)
         paths = DataPaths(
             home=resolved.home,
-            assistant_dirs=assistant_search_dirs(resolved.home, BUNDLED_ASSISTANTS_DIR),
+            assistant_dirs=assistant_search_dirs(resolved.home, resolved.base_dir),
         )
         # マイグレーションは見本のコピーより前に行う
         # (先にコピーすると、移行すべき設定がすでにあるように見えるため)
-        migration = v_0_2_migrate_legacy_layout(os.environ, paths)
+        migration = v_0_2_migrate_legacy_layout(resolved.base_dir, paths)
         config_created = ensure_config_file(paths.config_file)
-        copy_env_example(os.environ, paths.home)
+        copy_env_example(resolved.base_dir, paths.home)
         config = load_config(paths.config_file)
         assistant = load_assistant_def(paths.assistant_dirs, config.assistant.folder)
     except MigrationError as e:

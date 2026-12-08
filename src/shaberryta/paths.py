@@ -14,12 +14,18 @@ PREFERENCES_FILE_NAME = "preferences.yaml"
 ASSISTANT_DIR_NAME = "assistants"
 
 
-def assistant_search_dirs(home: Path, bundled_dir: Path) -> tuple[Path, ...]:
+def assistant_search_dirs(home: Path, base_dir: Path | None) -> tuple[Path, ...]:
     """アシスタント定義を探す親フォルダを、優先する順に返す。
 
+    base_dir は起動スクリプトのフォルダで、その assistants/ に同梱のアシスタントがある。
+    未設定(None)なら同梱のものは探さない
+    (起動時のカレントディレクトリは想定外の場所になる可能性があるので参照しない)。
     ユーザーが置いたものを同梱のものより優先するため、データフォルダの assistants/ を先にする。
     """
-    return (home / ASSISTANT_DIR_NAME, bundled_dir)
+    user_dir = home / ASSISTANT_DIR_NAME
+    if base_dir is None:
+        return (user_dir,)
+    return (user_dir, base_dir / ASSISTANT_DIR_NAME)
 
 
 @dataclass(frozen=True)

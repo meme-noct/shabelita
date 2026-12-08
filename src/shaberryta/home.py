@@ -3,7 +3,7 @@
 .env は次の順に読み、後から読んだ値で上書きする。
 OS の環境変数はどの .env よりも優先する。
 
-1. SHABERRYTA_BASE_ENV_PATH が指すファイル
+1. SHABERRYTA_BASE_DIR(起動スクリプトのフォルダ)の .env
    (起動スクリプトが設定する。未設定のときやファイルがないときは飛ばす)
 2. ユーザーデータフォルダの .env
 3. HOME の .env(2 と同じ場所なら重複するので読まない)
@@ -26,7 +26,7 @@ from shaberryta.config import ConfigError
 from shaberryta.storage import atomic_write
 
 ENV_HOME = "SHABERRYTA_HOME"
-ENV_BASE_ENV_PATH = "SHABERRYTA_BASE_ENV_PATH"
+ENV_BASE_DIR = "SHABERRYTA_BASE_DIR"
 ENV_FILE_NAME = ".env"
 # .env の見本。読み込みの対象にならないよう、.env とは別の名前のままコピーする
 ENV_EXAMPLE_SUFFIX = ".example"
@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 class ResolvedHome:
     # データフォルダ
     home: Path
+    # 起動スクリプトのフォルダ(SHABERRYTA_BASE_DIR)。未設定なら None
+    base_dir: Path | None
     # 読み込んだ .env の値を、後勝ちでまとめたもの(OS の環境変数は含まない)
     dotenv: dict[str, str]
     # .env の値に OS の環境変数を重ねたもの(OS の環境変数が優先)
@@ -50,17 +52,18 @@ def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome
     user_data_dir は、SHABERRYTA_HOME が未設定のときに使う OS のユーザーデータフォルダ。
     """
     base_values: dict[str, str] = {}
-    base_path_text = os_env.get(ENV_BASE_ENV_PATH)
-    if base_path_text:
-        base_path = Path(base_path_text)
-        if not base_path.is_absolute():
-            raise ConfigError(f"{ENV_BASE_ENV_PATH} は絶対パスで指定してください: {base_path}")
-        base_values = _read_env_file(base_path)
+    base_dir = None
+    base_dir_text = os_env.get(ENV_BASE_DIR)
+    if base_dir_text:
+        base_dir = Path(base_dir_text)
+        if not base_dir.is_absolute():
+            raise ConfigError(f"{ENV_BASE_DIR} は絶対パスで指定してください: {base_dir}")
+        base_values = _read_env_file(base_dir / ENV_FILE_NAME)
 
     user_env_path = user_data_dir / ENV_FILE_NAME
     user_values = _read_env_file(user_env_path)
 
-    home = _decide_home(os_env, user_values, user_env_path, base_values, base_path_text)
+    home = _decide_home(os_env, user_values, user_env_path, base_values, base_dir)
 
     home_values: dict[str, str] = {}
     home_env_path = home / ENV_FILE_NAME
@@ -72,20 +75,19 @@ def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome
             )
 
     dotenv = {**base_values, **user_values, **home_values}
-    return ResolvedHome(home=home, dotenv=dotenv, env={**dotenv, **os_env})
+    return ResolvedHome(home=home, base_dir=base_dir, dotenv=dotenv, env={**dotenv, **os_env})
 
 
-def copy_env_example(os_env: Mapping[str, str], home: Path) -> None:
-    """起動スクリプトの .env の見本(<SHABERRYTA_BASE_ENV_PATH>.example)を HOME へコピーする。
+def copy_env_example(base_dir: Path | None, home: Path) -> None:
+    """起動スクリプトのフォルダにある .env の見本(.env.example)を HOME へコピーする。
 
     見本を最新に保つため毎回上書きする。見本は必須ではないので、
     環境変数が未設定のときや見本を読めないときは、デバッグログだけ出して飛ばす。
     """
-    base_path_text = os_env.get(ENV_BASE_ENV_PATH)
-    if not base_path_text:
-        logger.debug("%s が未設定のため、.env.example をコピーできません", ENV_BASE_ENV_PATH)
+    if base_dir is None:
+        logger.debug("%s が未設定のため、.env.example をコピーできません", ENV_BASE_DIR)
         return
-    source = Path(base_path_text + ENV_EXAMPLE_SUFFIX)
+    source = base_dir / (ENV_FILE_NAME + ENV_EXAMPLE_SUFFIX)
     try:
         text = source.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as e:
@@ -100,7 +102,7 @@ def _decide_home(
     user_values: dict[str, str],
     user_env_path: Path,
     base_values: dict[str, str],
-    base_path_text: str | None,
+    base_dir: Path | None,
 ) -> Path:
     os_home = os_env.get(ENV_HOME)
     if os_home:
@@ -111,8 +113,8 @@ def _decide_home(
     # .env に書いた相対パスは、その .env のフォルダが基準
     if user_values.get(ENV_HOME):
         return user_env_path.parent / user_values[ENV_HOME]
-    if base_values.get(ENV_HOME) and base_path_text:
-        return Path(base_path_text).parent / base_values[ENV_HOME]
+    if base_values.get(ENV_HOME) and base_dir is not None:
+        return base_dir / base_values[ENV_HOME]
     return user_env_path.parent
 
 
