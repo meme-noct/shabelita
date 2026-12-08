@@ -8,8 +8,8 @@ import uvicorn
 from dotenv import load_dotenv
 
 from shaberryta.app import create_app
-from shaberryta.companion.assistant import load_assistant
-from shaberryta.companion.chat import OpenRouterClient
+from shaberryta.assistant.chat import OpenRouterClient
+from shaberryta.assistant.definition import load_assistant_def
 from shaberryta.config import ConfigError, load_config, load_runtime_settings
 from shaberryta.paths import DataPaths
 
@@ -23,7 +23,7 @@ def main() -> None:
         settings = load_runtime_settings(os.environ)
         config = load_config(settings.config_path)
         paths = DataPaths(home=config.storage.data_dir, assistant_dirs=(ASSISTANTS_DIR,))
-        assistant = load_assistant(paths.assistant_dirs, config.assistant.folder)
+        assistant = load_assistant_def(paths.assistant_dirs, config.assistant.folder)
     except ConfigError as e:
         sys.exit(f"設定エラー: {e}")
 

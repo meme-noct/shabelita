@@ -10,8 +10,7 @@ from fastapi import Path as PathParam
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from shaberryta.companion.assistant import Assistant, Assistants
-from shaberryta.companion.chat import (
+from shaberryta.assistant.chat import (
     ChatError,
     Message,
     OpenRouterClient,
@@ -19,7 +18,8 @@ from shaberryta.companion.chat import (
     build_messages,
     history_messages,
 )
-from shaberryta.companion.portrait import EXPRESSION_PATTERN, find_portrait
+from shaberryta.assistant.definition import AssistantDef, AssistantDefRepository
+from shaberryta.assistant.portrait import EXPRESSION_PATTERN, find_portrait
 from shaberryta.config import ChatConfig
 from shaberryta.conversations.api import AssistantOut, conversation_errors
 from shaberryta.conversations.store import (
@@ -45,8 +45,8 @@ class ChatIn(BaseModel):
     message: str = Field(min_length=1)
 
 
-def create_companion_router(
-    assistants: Assistants,
+def create_assistant_router(
+    assistants: AssistantDefRepository,
     chat: ChatConfig,
     client: OpenRouterClient,
     conversations: ConversationStore,
@@ -75,7 +75,7 @@ def create_companion_router(
 
     def resolve_partner(
         conversation_id: str | None,
-    ) -> tuple[Conversation | None, str, Assistant]:
+    ) -> tuple[Conversation | None, str, AssistantDef]:
         """続きを話す会話(新しい会話なら None)と、話す相手のフォルダ名とアシスタントを決める。"""
         if conversation_id is None:
             return None, assistants.default_folder, assistants.default

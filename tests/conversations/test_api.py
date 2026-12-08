@@ -1,4 +1,4 @@
-"""conversations.api モジュールのテスト: 画面から過去の会話を読み返し、整理できるか確かめる。"""
+"""conversations.api モジュールのテスト: 過去のチャットログを読み返し、整理できるか確かめる。"""
 
 from datetime import UTC, datetime
 
@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.companion.assistant import Assistant
+from shaberryta.assistant.definition import AssistantDef
 from shaberryta.config import AssistantConfig, Config, PanelConfig
 from shaberryta.conversations.store import ConversationStore, Exchange
 from shaberryta.paths import DataPaths
@@ -20,7 +20,7 @@ def client(tmp_path):
         panel=PanelConfig(plugins=()),
         assistant=AssistantConfig(folder="current"),
     )
-    assistant = Assistant(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
+    assistant = AssistantDef(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
     paths = DataPaths(home=tmp_path / "data", assistant_dirs=(tmp_path / "assistants",))
     app = create_app(config, assistant, paths)
     return TestClient(app, base_url="http://localhost")

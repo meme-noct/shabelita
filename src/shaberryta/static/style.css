@@ -127,8 +127,8 @@ textarea {
   align-items: start;
 }
 
-html[data-mode="companion"] .layout {
-  grid-template-columns: minmax(200px, 1fr) minmax(280px, 1.5fr) var(--companion-width, minmax(320px, 1.5fr));
+html[data-mode="assistant"] .layout {
+  grid-template-columns: minmax(200px, 1fr) minmax(280px, 1.5fr) var(--assistant-width, minmax(320px, 1.5fr));
 }
 
 .panel {
@@ -278,12 +278,12 @@ html[data-mode="companion"] .layout {
 }
 
 /* 表示部分を描く場所。それ自体は箱を作らず、中身をグリッドの列として並べる */
-.companion-root {
+.assistant-root {
   display: contents;
 }
 
 /* うちの子モードの表示部分。画面の高さに収め、会話欄の中だけをスクロールさせる */
-.companion {
+.assistant {
   position: sticky;
   top: 16px;
   display: flex;
@@ -292,7 +292,7 @@ html[data-mode="companion"] .layout {
   min-height: 480px;
 }
 
-.companion-figure {
+.assistant-figure {
   flex: 1 1 55%;
   min-height: 0;
   display: flex;
@@ -368,7 +368,7 @@ html[data-mode="companion"] .layout {
   cursor: pointer;
 }
 
-.companion-chat {
+.assistant-chat {
   flex: 1 1 45%;
   min-height: 0;
   display: flex;

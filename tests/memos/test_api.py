@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.companion.assistant import Assistant
+from shaberryta.assistant.definition import AssistantDef
 from shaberryta.config import Config, PanelConfig
 from shaberryta.paths import DataPaths
 
@@ -17,7 +17,7 @@ def data_dir(tmp_path):
 def make_app(data_dir):
     # プラグインは読み込まず、実際の plugins フォルダに左右されないようにする
     config = Config(panel=PanelConfig(plugins=()))
-    assistant = Assistant(name="テスト子", prompt="", portrait_dir=data_dir / "portraits")
+    assistant = AssistantDef(name="テスト子", prompt="", portrait_dir=data_dir / "portraits")
     return create_app(config, assistant, DataPaths(home=data_dir, assistant_dirs=()))
 
 

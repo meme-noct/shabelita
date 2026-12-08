@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.companion.assistant import Assistant
+from shaberryta.assistant.definition import AssistantDef
 from shaberryta.config import Config, PanelConfig
 from shaberryta.paths import DataPaths
 
@@ -37,7 +37,7 @@ def client(tmp_path):
         panel=PanelConfig(plugins=("hello", "broken", "missing"), plugin_dir=plugin_dir),
     )
     paths = DataPaths(home=tmp_path / "data", assistant_dirs=())
-    assistant = Assistant(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
+    assistant = AssistantDef(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
     return TestClient(create_app(config, assistant, paths), base_url="http://localhost")
 
 

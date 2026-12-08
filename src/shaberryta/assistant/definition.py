@@ -16,7 +16,7 @@ PORTRAIT_DIR_NAME = "portraits"
 
 
 @dataclass(frozen=True)
-class Assistant:
+class AssistantDef:
     name: str
     # 口調や性格の指示。会話のたびに LLM へシステムプロンプトとして送る
     prompt: str
@@ -24,29 +24,29 @@ class Assistant:
     portrait_dir: Path
 
 
-class Assistants:
+class AssistantDefRepository:
     """フォルダ名を元にアシスタントオブジェクトを構築する。
     過去のチャットログを、そのときのアシスタントで再開するために使う。"""
 
     def __init__(
-        self, directories: Sequence[Path], default_folder: str, default: Assistant
+        self, directories: Sequence[Path], default_folder: str, default: AssistantDef
     ) -> None:
         self.directories = tuple(directories)
         # 新しい会話の相手。起動時に読み込んだものを使い続ける
         self.default_folder = default_folder
         self.default = default
 
-    def get(self, folder: str) -> Assistant | None:
+    def get(self, folder: str) -> AssistantDef | None:
         """フォルダがない、または読めなければ None。"""
         if folder == self.default_folder:
             return self.default
         try:
-            return load_assistant(self.directories, folder)
+            return load_assistant_def(self.directories, folder)
         except (ConfigError, OSError, UnicodeError):
             return None
 
 
-def load_assistant(assistant_dirs: Sequence[Path], folder: str) -> Assistant:
+def load_assistant_def(assistant_dirs: Sequence[Path], folder: str) -> AssistantDef:
     """assistant_dirs を順に見て、最初に folder が見つかった場所からアシスタント定義を読み込む。
 
     フォルダはあるのに中身が読めない場合は、
@@ -76,4 +76,4 @@ def load_assistant(assistant_dirs: Sequence[Path], folder: str) -> Assistant:
     prompt = data.get("prompt", "")
     if not isinstance(prompt, str):
         raise ConfigError(f"{path} の prompt は文字列で指定してください")
-    return Assistant(name=name, prompt=prompt, portrait_dir=directory / PORTRAIT_DIR_NAME)
+    return AssistantDef(name=name, prompt=prompt, portrait_dir=directory / PORTRAIT_DIR_NAME)

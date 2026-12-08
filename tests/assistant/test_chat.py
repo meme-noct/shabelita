@@ -1,4 +1,4 @@
-"""companion.chat モジュールのテスト: LLM への送信内容の組み立てと応答の解釈を確かめる。"""
+"""assistant.chat モジュールのテスト: LLM への送信内容の組み立てと応答の解釈を確かめる。"""
 
 import asyncio
 import json
@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import httpx2
 import pytest
 
-from shaberryta.companion.chat import (
+from shaberryta.assistant.chat import (
     OPENROUTER_CHAT_URL,
     ChatError,
     Message,

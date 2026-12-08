@@ -33,16 +33,16 @@ const store = createStore({
 let openSequence = 0; // 会話を開く操作が重なったとき、最後のものだけを反映する
 let host = null; // 表示中だけ存在する、部品を描く場所
 
-export function mountCompanion(container) {
+export function mountAssistant(container) {
   if (host) return;
   host = document.createElement("div");
-  host.className = "companion-root";
+  host.className = "assistant-root";
   container.append(host);
-  render(html`<${Companion} />`, host);
+  render(html`<${AssistantView} />`, host);
   loadAssistant();
 }
 
-export function unmountCompanion() {
+export function unmountAssistant() {
   if (!host) return;
   render(null, host);
   host.remove();
@@ -206,19 +206,19 @@ function Splitter({ axis, label, start, onResize, children }) {
   `;
 }
 
-function Companion() {
+function AssistantView() {
   const { current, defaultAssistant, sending, showingList, layout } = useStore(store);
   const assistant = current.assistant ?? defaultAssistant;
 
   // 列の幅は、グリッドを持つ親の変数で渡す(戻るときに外す)
   useLayoutEffect(() => {
     const root = document.documentElement;
-    if (layout.width) root.style.setProperty("--companion-width", `${layout.width}px`);
-    return () => root.style.removeProperty("--companion-width");
+    if (layout.width) root.style.setProperty("--assistant-width", `${layout.width}px`);
+    return () => root.style.removeProperty("--assistant-width");
   }, [layout.width]);
 
   return html`
-    <section class="panel companion">
+    <section class="panel assistant">
       <${Splitter}
         axis="x"
         label="会話欄の幅を変える"
@@ -228,7 +228,7 @@ function Companion() {
       />
       ${layout.figureOpen &&
       html`<div
-        class="companion-figure"
+        class="assistant-figure"
         style=${layout.figureHeight ? { flex: `0 0 ${layout.figureHeight}px` } : null}
       >
         ${assistant && html`<${Portrait} key=${assistant.folder} assistant=${assistant} />`}
@@ -245,7 +245,7 @@ function Companion() {
           ${layout.figureOpen ? "▲ 立ち絵をたたむ" : "▼ 立ち絵を開く"}
         </button>
       <//>
-      <div class="companion-chat">
+      <div class="assistant-chat">
         <${ChatView}
           hidden=${showingList}
           conversation=${current}

@@ -1,4 +1,4 @@
-"""companion.api モジュールのテスト: 立ち絵と会話が画面に届き、保存と再開ができるか確かめる。"""
+"""assistant.api モジュールのテスト: 立ち絵と会話が画面に配信され、保存と再開ができるか確かめる。"""
 
 import asyncio
 import json
@@ -9,9 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import create_app
-from shaberryta.companion.api import ChatIn, create_companion_router
-from shaberryta.companion.assistant import Assistant, Assistants
-from shaberryta.companion.chat import OpenRouterClient
+from shaberryta.assistant.api import ChatIn, create_assistant_router
+from shaberryta.assistant.chat import OpenRouterClient
+from shaberryta.assistant.definition import AssistantDef, AssistantDefRepository
 from shaberryta.config import AssistantConfig, ChatConfig, Config, PanelConfig
 from shaberryta.conversations.store import ConversationStore, Exchange
 from shaberryta.paths import DataPaths
@@ -41,7 +41,9 @@ def make_client(tmp_path, fake: FakeOpenRouter | None = None, api_key="dummy-key
         assistant=AssistantConfig(folder="current"),
         chat=ChatConfig(model="dummy/model", max_turns=1),
     )
-    assistant = Assistant(name="テスト子", prompt="口調の指示", portrait_dir=tmp_path / "portraits")
+    assistant = AssistantDef(
+        name="テスト子", prompt="口調の指示", portrait_dir=tmp_path / "portraits"
+    )
     transport = httpx2.MockTransport(fake.handler) if fake else None
     openrouter = OpenRouterClient(api_key, transport=transport)
     paths = DataPaths(home=tmp_path / "data", assistant_dirs=(tmp_path / "assistants",))
@@ -298,9 +300,9 @@ def test_failed_conversation_is_saved_but_not_sent_again(tmp_path):
 def test_interrupted_conversation_is_saved(tmp_path):
     """返答の途中で画面が閉じられても、届いたところまで残る。"""
     transport = httpx2.MockTransport(FakeOpenRouter(reply("こん", "は")).handler)
-    assistant = Assistant(name="テスト子", prompt="", portrait_dir=tmp_path)
-    router = create_companion_router(
-        Assistants((tmp_path,), "current", assistant),
+    assistant = AssistantDef(name="テスト子", prompt="", portrait_dir=tmp_path)
+    router = create_assistant_router(
+        AssistantDefRepository((tmp_path,), "current", assistant),
         ChatConfig(),
         OpenRouterClient("dummy-key", transport=transport),
         store(tmp_path),

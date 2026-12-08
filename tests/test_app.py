@@ -1,4 +1,4 @@
-"""app モジュールのテスト: 構築したアプリケーションオブジェクトが、Web画面を配信し、許可リストをチェックしているか確かめる。"""
+"""app モジュールのテスト: Web画面配信とアクセス許可リスト機能のチェック """
 
 import json
 import re
@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shaberryta.app import STATIC_DIR, create_app
-from shaberryta.companion.assistant import Assistant
+from shaberryta.assistant.definition import AssistantDef
 from shaberryta.config import Config, PanelConfig, ServerConfig
 from shaberryta.paths import DataPaths
 
@@ -27,7 +27,7 @@ def paths(tmp_path):
 
 @pytest.fixture
 def assistant(tmp_path):
-    return Assistant(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
+    return AssistantDef(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
 
 
 def test_index_is_served(config, assistant, paths):
@@ -68,7 +68,7 @@ def test_api_docs_are_disabled(config, assistant, paths):
         "/api.js",
         "/memos.js",
         "/panel.js",
-        "/companion.js",
+        "/assistant.js",
         "/history.js",
         "/ui.js",
         "/vendor/preact.js",

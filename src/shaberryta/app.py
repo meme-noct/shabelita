@@ -6,9 +6,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from shaberryta.companion.api import create_companion_router
-from shaberryta.companion.assistant import Assistant, Assistants
-from shaberryta.companion.chat import OpenRouterClient
+from shaberryta.assistant.api import create_assistant_router
+from shaberryta.assistant.chat import OpenRouterClient
+from shaberryta.assistant.definition import AssistantDef, AssistantDefRepository
 from shaberryta.config import Config
 from shaberryta.conversations.api import create_conversation_router
 from shaberryta.conversations.store import ConversationStore
@@ -27,7 +27,7 @@ STATIC_DIR = Path(__file__).parent / "static"
 
 def create_app(
     config: Config,
-    assistant: Assistant,
+    assistant: AssistantDef,
     paths: DataPaths,
     openrouter: OpenRouterClient | None = None,
 ) -> FastAPI:
@@ -35,7 +35,8 @@ def create_app(
     引数 openrouter が省略された場合は API キー未設定の扱いになる。
 
     assistant は起動時に読み込んだものを渡す(読み込み失敗を起動前に通知するため)。
-    過去のチャットログを読み込むときに設定値と異なるアシスタントが指定されていた場合、paths.assistant_dirs から読み込み直す。
+    過去のチャットログを読み込むときに設定値と異なるアシスタントが指定されていた場合、
+    paths.assistant_dirs から読み込み直す。
     """
     # API ドキュメントは外部 CDN を読みに行くため無効にする
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -62,13 +63,13 @@ def create_app(
     settings_store = SettingsStore(paths.settings_file)
     app.include_router(create_settings_router(settings_store))
 
-    assistants = Assistants(paths.assistant_dirs, config.assistant.folder, assistant)
+    assistants = AssistantDefRepository(paths.assistant_dirs, config.assistant.folder, assistant)
     conversations = ConversationStore(paths.conversation_dir)
     app.include_router(
         create_conversation_router(conversations, lambda folder: assistants.get(folder) is not None)
     )
     app.include_router(
-        create_companion_router(
+        create_assistant_router(
             assistants,
             config.chat,
             openrouter or OpenRouterClient(api_key=None),

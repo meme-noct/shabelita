@@ -1,28 +1,28 @@
 // 画面全体の初期化とモード切り替え。
-import { mountCompanion, unmountCompanion } from "./companion.js";
+import { mountAssistant, unmountAssistant } from "./assistant.js";
 import { initMemos } from "./memos.js";
 import { initPanel } from "./panel.js";
 
 const root = document.documentElement;
 const layout = document.getElementById("layout");
 
-// モードは保存しない。ページを開く・再読み込みすると必ず通常モードで始まる
+// うちの子モードは保存しない。ページを開く・再読み込みすると必ず通常モードで始まる
 let mode = "normal";
 
 function setMode(next) {
-  if (next === "companion") {
-    root.dataset.mode = "companion";
-    mountCompanion(layout);
+  if (next === "assistant") {
+    root.dataset.mode = "assistant";
+    mountAssistant(layout);
   } else {
     // うちの子の表示部分は隠すのではなく DOM から取り除き、通常モードの画面に残さない
-    unmountCompanion();
+    unmountAssistant();
     root.dataset.mode = "normal";
   }
   mode = next;
 }
 
 document.getElementById("mode-toggle").addEventListener("click", () => {
-  setMode(mode === "normal" ? "companion" : "normal");
+  setMode(mode === "normal" ? "assistant" : "normal");
 });
 
 // 「戻る」「進む」でページがキャッシュから復元されたときも通常モードにする
