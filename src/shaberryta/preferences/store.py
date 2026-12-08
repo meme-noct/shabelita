@@ -12,53 +12,55 @@ import yaml
 from shaberryta.storage import StoreError, write_yaml
 
 
-class SettingsStoreError(StoreError):
-    """設定のファイルを読めない・書けないときに送出する。"""
+class PreferencesStoreError(StoreError):
+    """設定ファイルを読めない・書けないときに送出する。"""
 
 
 @dataclass(frozen=True)
-class Settings:
+class Preferences:
     # 会話のたびに、システムプロンプトの末尾へ付け足す指示
     extra_prompt: str = ""
 
 
-class SettingsStore:
-    """人がファイルを直接直すこともあるため、メモリに持たず、操作のたびにファイルを読む。"""
+class PreferencesStore:
+    """エンドユーザーがファイルを直接編集するパターンを考慮し、メモリ上に持たず、操作のたびにファイルを読み込み直す。"""
 
     def __init__(self, path: Path) -> None:
         self.path = path
         self._lock = threading.Lock()
 
-    def load(self) -> Settings:
-        """ファイルや項目がなければ既定値。"""
+    def load(self) -> Preferences:
+        """ファイルやキーがなければ既定値。"""
         with self._lock:
             return self._read()[1]
 
-    def save(self, settings: Settings) -> None:
+    def save(self, preferences: Preferences) -> None:
         with self._lock:
             # 読めないファイルは上書きしない。知らない項目は残す
             data, _ = self._read()
-            data["extra_prompt"] = settings.extra_prompt
+            data["extra_prompt"] = preferences.extra_prompt
             try:
                 write_yaml(self.path, data)
             except (OSError, UnicodeError) as e:
-                raise SettingsStoreError(f"設定のファイルに書き込めません: {self.path}: {e}") from e
+                raise PreferencesStoreError(
+                    f"設定ファイルに書き込めません: {self.path}: {e}"
+                ) from e
 
-    def _read(self) -> tuple[dict, Settings]:
+    def _read(self) -> tuple[dict, Preferences]:
         """ファイルの中身そのものと、そこから読んだ設定を返す。"""
         try:
             data = yaml.safe_load(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
-            return {}, Settings()
+            return {}, Preferences()
         except (OSError, UnicodeError) as e:
-            raise SettingsStoreError(f"設定のファイルを読めません: {self.path}: {e}") from e
+            raise PreferencesStoreError(f"設定ファイルを読めません: {self.path}: {e}") from e
         except yaml.YAMLError as e:
-            raise SettingsStoreError(
-                f"設定のファイルを YAML として読めません: {self.path}: {e}"
+            raise PreferencesStoreError(
+                f"設定ファイルを YAML として読めません: {self.path}: {e}"
             ) from e
 
         if data is None:
-            return {}, Settings()
+            return {}, Preferences()
         if not isinstance(data, dict) or not isinstance(data.get("extra_prompt", ""), str):
-            raise SettingsStoreError(f"設定のファイルの形式が正しくありません: {self.path}")
-        return data, Settings(extra_prompt=data.get("extra_prompt", ""))
+            raise PreferencesStoreError(f"設定ファイルの形式が正しくありません: {self.path}")
+        return data, Preferences(extra_prompt=data.get("extra_prompt", ""))

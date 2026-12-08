@@ -30,7 +30,7 @@ from shaberryta.conversations.store import (
     ConversationStoreError,
     Exchange,
 )
-from shaberryta.settings.store import SettingsStore
+from shaberryta.preferences.store import PreferencesStore
 from shaberryta.storage import now_local
 
 logger = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ def create_assistant_router(
     chat: ChatConfig,
     client: OpenRouterClient,
     conversations: ConversationStore,
-    settings: SettingsStore,
+    preferences: PreferencesStore,
 ) -> APIRouter:
     router = APIRouter(prefix="/api")
 
@@ -97,7 +97,7 @@ def create_assistant_router(
         conversation, folder, assistant = resolve_partner(body.conversation_id)
         history = history_messages(conversation.exchanges) if conversation else []
         history.append(Message(role="user", content=body.message))
-        system_prompt = append_instruction(assistant.prompt, settings.load().extra_prompt)
+        system_prompt = append_instruction(assistant.prompt, preferences.load().extra_prompt)
         messages = build_messages(system_prompt, history, chat.max_turns)
         asked_at = now_local()
 

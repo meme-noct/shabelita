@@ -72,11 +72,11 @@ def test_user_plugin_adds_items_without_changing_core(tmp_path):
     assert result.items == (Item("挨拶", "こんにちは"), Item("件数", "2"))
 
 
-def test_settings_override_title_and_interval_and_reach_plugin(tmp_path):
+def test_options_override_title_and_interval_and_reach_plugin(tmp_path):
     """設定で表示名と更新間隔を変えられ、それ以外の設定はプラグインに渡る。"""
     write_plugin(tmp_path, "hello", HELLO)
-    settings = {"hello": {"title": "朝", "interval": 120, "greeting": "おはよう"}}
-    [plugin] = load_plugins(("hello",), tmp_path, settings)
+    options = {"hello": {"title": "朝", "interval": 120, "greeting": "おはよう"}}
+    [plugin] = load_plugins(("hello",), tmp_path, options)
     assert plugin.title == "朝"
     assert plugin.interval == 120
     assert plugin.options == {"greeting": "おはよう"}

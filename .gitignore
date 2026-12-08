@@ -2,7 +2,7 @@
 .env
 config.toml
 data/
-plugin/
+plugins/
 
 CLAUDE.local.md
 

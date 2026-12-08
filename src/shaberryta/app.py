@@ -17,9 +17,9 @@ from shaberryta.memos.store import MemoStore
 from shaberryta.panel.api import create_panel_router
 from shaberryta.panel.core import Panel, load_plugins
 from shaberryta.paths import DataPaths
+from shaberryta.preferences.api import create_preferences_router
+from shaberryta.preferences.store import PreferencesStore
 from shaberryta.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
-from shaberryta.settings.api import create_settings_router
-from shaberryta.settings.store import SettingsStore
 from shaberryta.storage import StoreError
 
 STATIC_DIR = Path(__file__).parent / "static"
@@ -56,12 +56,12 @@ def create_app(
 
     # プラグインは起動時に一度だけ読み込む(追加・変更したら再起動する)
     plugins = load_plugins(
-        config.panel.plugins, config.panel.plugin_dir, config.panel.plugin_settings
+        config.panel.plugins, config.panel.plugin_dir, config.panel.plugin_options
     )
     app.include_router(create_panel_router(Panel(plugins)))
 
-    settings_store = SettingsStore(paths.settings_file)
-    app.include_router(create_settings_router(settings_store))
+    preferences_store = PreferencesStore(paths.preferences_file)
+    app.include_router(create_preferences_router(preferences_store))
 
     assistants = AssistantDefRepository(paths.assistant_dirs, config.assistant.folder, assistant)
     conversations = ConversationStore(paths.conversation_dir)
@@ -74,7 +74,7 @@ def create_app(
             config.chat,
             openrouter or OpenRouterClient(api_key=None),
             conversations,
-            settings_store,
+            preferences_store,
         )
     )
 

@@ -53,7 +53,7 @@ class PanelConfig:
     # 自作プラグインを置くフォルダ
     plugin_dir: Path = DEFAULT_PLUGIN_DIR
     # プラグインごとの設定([plugins.<名前>] の中身)
-    plugin_settings: dict[str, dict[str, Any]] = field(default_factory=dict)
+    plugin_options: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,7 @@ class Config:
 
 
 @dataclass(frozen=True)
-class RuntimeSettings:
+class RuntimeEnv:
     """環境変数から決まる起動時の値。"""
 
     listen_host: str
@@ -106,9 +106,9 @@ def parse_config(text: str) -> Config:
     plugins = _str_list(panel, "panel.plugins", DEFAULT_PANEL_PLUGINS)
     plugin_dir = _non_empty_str(panel, "panel.plugin_dir", str(DEFAULT_PLUGIN_DIR))
 
-    plugin_settings = _table(data, "plugins")
-    for name, settings in plugin_settings.items():
-        if not isinstance(settings, dict):
+    plugin_options = _table(data, "plugins")
+    for name, options in plugin_options.items():
+        if not isinstance(options, dict):
             raise ConfigError(f"[plugins.{name}] はテーブルで指定してください")
 
     folder = _table(data, "assistant").get("folder", DEFAULT_ASSISTANT_FOLDER)
@@ -137,7 +137,7 @@ def parse_config(text: str) -> Config:
         server=ServerConfig(allowed_hosts=allowed_hosts),
         storage=StorageConfig(data_dir=Path(data_dir)),
         panel=PanelConfig(
-            plugins=plugins, plugin_dir=Path(plugin_dir), plugin_settings=plugin_settings
+            plugins=plugins, plugin_dir=Path(plugin_dir), plugin_options=plugin_options
         ),
         assistant=AssistantConfig(folder=folder),
         chat=ChatConfig(model=model, max_turns=max_turns, repetition_penalty=repetition_penalty),
@@ -179,7 +179,7 @@ def load_config(path: Path) -> Config:
     return parse_config(path.read_text(encoding="utf-8"))
 
 
-def load_runtime_settings(env: Mapping[str, str]) -> RuntimeSettings:
+def load_runtime_env(env: Mapping[str, str]) -> RuntimeEnv:
     """環境変数から待ち受けアドレスなどを決める。"""
     port_text = env.get(ENV_LISTEN_PORT, str(DEFAULT_LISTEN_PORT))
     try:
@@ -189,7 +189,7 @@ def load_runtime_settings(env: Mapping[str, str]) -> RuntimeSettings:
     if not 0 < port < 65536:
         raise ConfigError(f"{ENV_LISTEN_PORT} は 1〜65535 で指定してください: {port}")
 
-    return RuntimeSettings(
+    return RuntimeEnv(
         listen_host=env.get(ENV_LISTEN_HOST, DEFAULT_LISTEN_HOST),
         listen_port=port,
         config_path=Path(env.get(ENV_CONFIG_PATH, str(DEFAULT_CONFIG_PATH))),

@@ -16,7 +16,7 @@ from shaberryta.config import (
     Config,
     ConfigError,
     load_config,
-    load_runtime_settings,
+    load_runtime_env,
     parse_config,
 )
 
@@ -46,7 +46,7 @@ def test_data_dir_is_read():
     assert config.storage.data_dir == Path("D:/shaberryta-data")
 
 
-def test_panel_settings_are_read():
+def test_panel_config_is_read():
     """表示するプラグインとその順番、置き場所、プラグインごとの設定を変えられる。"""
     config = parse_config(
         '[panel]\nplugins = ["weather", "pc_status"]\nplugin_dir = "my-plugins"\n'
@@ -54,7 +54,7 @@ def test_panel_settings_are_read():
     )
     assert config.panel.plugins == ("weather", "pc_status")
     assert config.panel.plugin_dir == Path("my-plugins")
-    assert config.panel.plugin_settings == {"weather": {"interval": 600, "city": "Tokyo"}}
+    assert config.panel.plugin_options == {"weather": {"interval": 600, "city": "Tokyo"}}
 
 
 def test_assistant_folder_is_read():
@@ -62,7 +62,7 @@ def test_assistant_folder_is_read():
     assert parse_config('[assistant]\nfolder = "my-waifu_2"\n').assistant.folder == "my-waifu_2"
 
 
-def test_chat_settings_are_read():
+def test_chat_config_is_read():
     """会話に使うモデルと、LLM へ送る往復数を設定で変えられる。"""
     config = parse_config('[chat]\nmodel = "dummy/model"\nmax_turns = 0\n')
     assert config.chat.model == "dummy/model"
@@ -133,37 +133,37 @@ def test_missing_config_file_uses_defaults(tmp_path):
 
 def test_runtime_defaults_listen_only_on_loopback():
     """環境変数を指定しなければ、ホスト自身からしか接続できないアドレスで待ち受ける。"""
-    settings = load_runtime_settings({})
-    assert settings.listen_host == DEFAULT_LISTEN_HOST == "127.0.0.1"
-    assert settings.listen_port == DEFAULT_LISTEN_PORT
-    assert settings.config_path == DEFAULT_CONFIG_PATH
-    assert settings.openrouter_api_key is None
+    env = load_runtime_env({})
+    assert env.listen_host == DEFAULT_LISTEN_HOST == "127.0.0.1"
+    assert env.listen_port == DEFAULT_LISTEN_PORT
+    assert env.config_path == DEFAULT_CONFIG_PATH
+    assert env.openrouter_api_key is None
 
 
-def test_runtime_settings_from_env():
+def test_runtime_env_from_env():
     """Docker 内などでは、待ち受けアドレスと設定ファイルの場所を環境変数で変えられる。"""
-    settings = load_runtime_settings(
+    env = load_runtime_env(
         {"SHABERRYTA_HOST": "0.0.0.0", "SHABERRYTA_PORT": "9000", "SHABERRYTA_CONFIG": "a.toml"}
     )
-    assert settings.listen_host == "0.0.0.0"
-    assert settings.listen_port == 9000
-    assert settings.config_path == Path("a.toml")
+    assert env.listen_host == "0.0.0.0"
+    assert env.listen_port == 9000
+    assert env.config_path == Path("a.toml")
 
 
 def test_api_key_from_env():
     """OpenRouter の API キーは設定ファイルではなく環境変数(.env)から読む。"""
-    assert load_runtime_settings({"OPENROUTER_API_KEY": "dummy-key"}).openrouter_api_key == (
+    assert load_runtime_env({"OPENROUTER_API_KEY": "dummy-key"}).openrouter_api_key == (
         "dummy-key"
     )
 
 
 def test_empty_api_key_is_treated_as_missing():
     """.env に空のまま書いたキーは、未設定として扱う。"""
-    assert load_runtime_settings({"OPENROUTER_API_KEY": ""}).openrouter_api_key is None
+    assert load_runtime_env({"OPENROUTER_API_KEY": ""}).openrouter_api_key is None
 
 
 @pytest.mark.parametrize("port", ["abc", "0", "65536"])
 def test_invalid_port_is_rejected(port):
     """使えないポート番号は起動前に設定エラーとして知らせる。"""
     with pytest.raises(ConfigError):
-        load_runtime_settings({"SHABERRYTA_PORT": port})
+        load_runtime_env({"SHABERRYTA_PORT": port})

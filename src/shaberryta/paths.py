@@ -8,7 +8,7 @@ from pathlib import Path
 
 MEMO_FILE_NAME = "memos.yaml"
 CONVERSATION_DIR_NAME = "chats"
-SETTINGS_FILE_NAME = "settings.yaml"
+PREFERENCES_FILE_NAME = "settings.yaml"
 
 
 @dataclass(frozen=True)
@@ -27,5 +27,5 @@ class DataPaths:
         return self.home / CONVERSATION_DIR_NAME
 
     @property
-    def settings_file(self) -> Path:
-        return self.home / SETTINGS_FILE_NAME
+    def preferences_file(self) -> Path:
+        return self.home / PREFERENCES_FILE_NAME

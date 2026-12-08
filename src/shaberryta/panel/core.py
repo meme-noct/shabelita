@@ -69,14 +69,14 @@ class PluginLoadError(Exception):
 
 
 def load_plugins(
-    names: tuple[str, ...], plugin_dir: Path, settings: Mapping[str, Mapping[str, Any]]
+    names: tuple[str, ...], plugin_dir: Path, options: Mapping[str, Mapping[str, Any]]
 ) -> list[Plugin]:
     """設定で有効にしたプラグインを読み込む。読み込めないものもエラーを持った Plugin として返す。"""
     plugins = []
     for name in names:
-        plugin_settings = dict(settings.get(name, {}))
-        title = plugin_settings.pop("title", None)
-        interval = plugin_settings.pop("interval", None)
+        plugin_options = dict(options.get(name, {}))
+        title = plugin_options.pop("title", None)
+        interval = plugin_options.pop("interval", None)
         try:
             module = _import_plugin(name, plugin_dir)
             collect = getattr(module, "collect", None)
@@ -88,7 +88,7 @@ def load_plugins(
                     title=_title(title, getattr(module, "TITLE", None), name),
                     interval=_interval(interval, getattr(module, "DEFAULT_INTERVAL", None)),
                     collect=collect,
-                    options=plugin_settings,
+                    options=plugin_options,
                 )
             )
         except Exception as e:

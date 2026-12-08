@@ -15,7 +15,7 @@ from shaberryta.assistant.definition import AssistantDef, AssistantDefRepository
 from shaberryta.config import AssistantConfig, ChatConfig, Config, PanelConfig
 from shaberryta.conversations.store import ConversationStore, Exchange
 from shaberryta.paths import DataPaths
-from shaberryta.settings.store import SettingsStore
+from shaberryta.preferences.store import PreferencesStore
 
 
 class FakeOpenRouter:
@@ -161,7 +161,7 @@ def test_reply_is_streamed(tmp_path):
     ]
 
 
-def test_settings_are_applied_to_request(tmp_path):
+def test_config_is_applied_to_request(tmp_path):
     """続きの会話では、設定したモデルと往復数、アシスタントの口調の指示で LLM を呼ぶ。"""
     fake = FakeOpenRouter(reply("はい"))
     client = make_client(tmp_path, fake)
@@ -183,7 +183,7 @@ def test_saved_instruction_is_appended_to_system_prompt(tmp_path):
     fake = FakeOpenRouter(reply("はい"))
     client = make_client(tmp_path, fake)
     say(client, "一回目")
-    client.put("/api/settings", json={"extra_prompt": "追加の指示"})
+    client.put("/api/preferences", json={"extra_prompt": "追加の指示"})
     say(client, "二回目")
 
     systems = [request["messages"][0]["content"] for request in fake.requests]
@@ -197,14 +197,14 @@ def test_instruction_applies_to_resumed_conversation(tmp_path):
     add_assistant(tmp_path, "other", "別の子", "別の口調")
     fake = FakeOpenRouter(reply("はい"))
     client = make_client(tmp_path, fake)
-    client.put("/api/settings", json={"extra_prompt": "追加の指示"})
+    client.put("/api/preferences", json={"extra_prompt": "追加の指示"})
     say(client, "続き", past_conversation(tmp_path, "other").id)
 
     (request,) = fake.requests
     assert request["messages"][0]["content"] == "別の口調\n\n追加の指示"
 
 
-def test_broken_settings_stop_chat_with_reason(tmp_path):
+def test_broken_preferences_stop_chat_with_reason(tmp_path):
     """追加システムプロンプトを読めないときは、指示を抜いたまま黙って送らず、理由を知らせる。"""
     fake = FakeOpenRouter(reply("はい"))
     client = make_client(tmp_path, fake)
@@ -306,7 +306,7 @@ def test_interrupted_conversation_is_saved(tmp_path):
         ChatConfig(),
         OpenRouterClient("dummy-key", transport=transport),
         store(tmp_path),
-        SettingsStore(tmp_path / "data" / "settings.yaml"),
+        PreferencesStore(tmp_path / "data" / "settings.yaml"),
     )
     (post_chat,) = (r.endpoint for r in router.routes if r.path == "/api/chat")
 

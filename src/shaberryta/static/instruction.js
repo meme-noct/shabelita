@@ -4,7 +4,7 @@ import { useEffect } from "preact/hooks";
 import { api } from "./api.js";
 import { createStore, html, useStore } from "./ui.js";
 
-const URL = "/api/settings";
+const URL = "/api/preferences";
 
 const store = createStore({
   saved: null, // 保存されている内容。読み込むまで null
