@@ -2,13 +2,15 @@
 
 プラグインは Python のモジュールで、次のものを定義する。
 
-- collect(options): 表示する項目(Item)のリストを返す関数。async 関数でもよい。
-  options には設定ファイルの [plugins.<名前>] から interval と title を除いたものが渡る
+- collect(ctx): 表示する項目(Item)のリストを返す関数。async 関数でもよい。
+  ctx は PluginContext で、プラグインに渡す値をまとめたもの
 - TITLE: 表示名(省略するとプラグイン名)
 - DEFAULT_INTERVAL: 更新間隔の秒数(省略すると 60 秒)
 
 プラグインの失敗(読み込み・例外・時間切れ・返り値の誤り)は、そのプラグインの結果に
 エラーとして入れるだけにし、他のプラグインやアプリを止めない。
+
+.env の値は os.environ に入れていないため、プラグインが必要とする値は ctx で明示的に渡す。
 """
 
 import asyncio
@@ -47,6 +49,16 @@ class Item:
 
 
 @dataclass(frozen=True)
+class PluginContext:
+    """collect に渡す値。渡すものが増えたら、ここに項目を足す。"""
+
+    # 設定ファイルの [plugins.<名前>] から interval と title を除いたもの。呼び出しごとの複製
+    options: dict[str, Any]
+    # データフォルダ(SHABERRYTA_HOME)
+    data_dir: Path
+
+
+@dataclass(frozen=True)
 class PluginResult:
     items: tuple[Item, ...] = ()
     error: str | None = None
@@ -58,7 +70,7 @@ class Plugin:
     name: str
     title: str
     interval: float
-    collect: Callable[[dict[str, Any]], Any] | None = None
+    collect: Callable[[PluginContext], Any] | None = None
     options: dict[str, Any] = field(default_factory=dict)
     # 読み込みに失敗したときの理由。このときは collect を呼ばずにエラーを返す
     load_error: str | None = None
@@ -158,11 +170,13 @@ class Panel:
     def __init__(
         self,
         plugins: list[Plugin],
+        data_dir: Path,
         timeout: float = COLLECT_TIMEOUT,
         monotonic: Callable[[], float] = time.monotonic,
         now: Callable[[], datetime] = lambda: datetime.now().astimezone(),
     ) -> None:
         self.plugins = {p.name: p for p in plugins}
+        self._data_dir = data_dir
         self._timeout = timeout
         self._monotonic = monotonic
         self._now = now
@@ -188,7 +202,7 @@ class Panel:
             return PluginResult(error=plugin.load_error, updated_at=self._now())
         try:
             if inspect.iscoroutinefunction(plugin.collect):
-                call = plugin.collect(dict(plugin.options))
+                call = plugin.collect(self._context(plugin))
                 raw = await asyncio.wait_for(call, self._timeout)
             else:
                 raw = await self._collect_in_thread(plugin)
@@ -202,6 +216,10 @@ class Panel:
             return PluginResult(error=_describe(e), updated_at=self._now())
         return PluginResult(items=items, updated_at=self._now())
 
+    def _context(self, plugin: Plugin) -> PluginContext:
+        # プラグインが options を書き換えても次の呼び出しに残らないよう、毎回複製する
+        return PluginContext(options=dict(plugin.options), data_dir=self._data_dir)
+
     async def _collect_in_thread(self, plugin: Plugin) -> Any:
         """同期関数の collect を別スレッドで呼ぶ。時間内に終わらなければ TimeoutError。
 
@@ -210,7 +228,7 @@ class Panel:
         """
         task = self._running.get(plugin.name)
         if task is None or task.done():
-            call = asyncio.to_thread(plugin.collect, dict(plugin.options))
+            call = asyncio.to_thread(plugin.collect, self._context(plugin))
             task = self._running[plugin.name] = asyncio.create_task(call)
         # wait_for と違い、wait は時間切れでもタスクを取り消さないので、実行中かどうかを追える
         done, _ = await asyncio.wait({task}, timeout=self._timeout)

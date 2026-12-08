@@ -17,11 +17,11 @@ PLUGINS = {
         TITLE = "あいさつ"
         DEFAULT_INTERVAL = 30
 
-        def collect(options):
+        def collect(ctx):
             return [Item("挨拶", "こんにちは")]
     """,
     "broken": """
-        def collect(options):
+        def collect(ctx):
             raise RuntimeError("取得に失敗しました")
     """,
 }

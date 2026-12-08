@@ -1,8 +1,8 @@
 # 秘密情報と個人の設定・データ
 .env
 config.toml
-data/
-plugins/
+/data/
+/plugins/
 
 CLAUDE.local.md
 

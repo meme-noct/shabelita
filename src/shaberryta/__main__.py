@@ -22,10 +22,8 @@ ASSISTANTS_DIR = Path("assistants")
 def main() -> None:
     try:
         resolved = resolve_home(os.environ, Path(user_data_dir(APP_NAME, appauthor=False)))
-        # プラグインなども環境変数として読めるよう、OS の環境変数にない値だけを足す
-        for key, value in resolved.dotenv.items():
-            os.environ.setdefault(key, value)
-        env = load_runtime_env(os.environ)
+        # .env の値は秘密情報を含むため os.environ には入れず、必要な値だけを取り出して使う
+        env = load_runtime_env(resolved.env)
         paths = DataPaths(home=resolved.home, assistant_dirs=(ASSISTANTS_DIR,))
         config = load_config(paths.config_file)
         assistant = load_assistant_def(paths.assistant_dirs, config.assistant.folder)

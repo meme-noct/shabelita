@@ -10,6 +10,9 @@ OS の環境変数はどの .env よりも優先する。
 
 SHABERRYTA_HOME は OS の環境変数、2、1 の順に優先し(空の値は未設定とみなす)、
 3 に書くことはできない。
+
+.env には API キーなどの秘密情報が入るため、読んだ値は os.environ に入れない。
+必要な値は呼び出し側が env から取り出し、使う相手へ明示的に渡す。
 """
 
 from collections.abc import Mapping
@@ -31,6 +34,8 @@ class ResolvedHome:
     home: Path
     # 読み込んだ .env の値を、後勝ちでまとめたもの(OS の環境変数は含まない)
     dotenv: dict[str, str]
+    # .env の値に OS の環境変数を重ねたもの(OS の環境変数が優先)
+    env: dict[str, str]
 
 
 def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome:
@@ -60,7 +65,8 @@ def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome
                 f"データフォルダの .env には {ENV_HOME} を書けません: {home_env_path}"
             )
 
-    return ResolvedHome(home=home, dotenv={**base_values, **user_values, **home_values})
+    dotenv = {**base_values, **user_values, **home_values}
+    return ResolvedHome(home=home, dotenv=dotenv, env={**dotenv, **os_env})
 
 
 def _decide_home(

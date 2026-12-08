@@ -7,11 +7,10 @@ Docker 内で動かすと、コンテナから見える値になる。
 """
 
 from pathlib import Path
-from typing import Any
 
 import psutil
 
-from shaberryta.panel import Item
+from shaberryta.panel import Item, PluginContext
 
 TITLE = "PC の状態"
 DEFAULT_INTERVAL = 5
@@ -22,8 +21,8 @@ GIB = 1024**3
 psutil.cpu_percent(interval=None)
 
 
-def collect(options: dict[str, Any]) -> list[Item]:
-    disks = options.get("disks") or [Path.cwd().anchor]
+def collect(ctx: PluginContext) -> list[Item]:
+    disks = ctx.options.get("disks") or [Path.cwd().anchor]
     if not isinstance(disks, list) or not all(isinstance(d, str) for d in disks):
         raise ValueError("disks はパスの文字列の配列で指定してください")
 

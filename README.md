@@ -145,19 +145,20 @@ prompt = """
 組み込みモジュールと同じ名前だった場合は追加モジュールが優先されます。
 
 ```python
-from shaberryta.panel import Item
+from shaberryta.panel import Item, PluginContext
 
 TITLE = "あいさつ"       # 表示名(省略するとプラグイン名)
 DEFAULT_INTERVAL = 60   # 更新間隔の秒数(省略すると 60)
 
 
-def collect(options):
-    # options には [plugins.<名前>] の設定(interval と title を除く)が入る
-    return [Item("挨拶", options.get("greeting", "こんにちは"))]
+def collect(ctx: PluginContext):
+    # ctx.options  には [plugins.<名前>] の設定(interval と title を除く)が入る
+    # ctx.data_dir にはデータフォルダのパスが入る
+    return [Item("挨拶", ctx.options.get("greeting", "こんにちは"))]
 ```
 
 - 1つのプラグインが複数の `Item` を返せます
-- 通信を伴う処理では `async def collect(options)` も利用できます
+- 通信を伴う処理では `async def collect(ctx)` も利用できます
 - `async` でない `collect()` は、処理が終わるまでしゃべりーた本体から重複して呼ばないよう制御されます
 - 例外を出したり 10 秒以内に返らなかったりすると、そのプラグインの欄にエラーが出ます。他のプラグインには影響しません
 - 結果は次の更新までキャッシュされるので、タブを複数開いてもプラグイン呼び出し回数は増えません

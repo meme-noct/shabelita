@@ -4,6 +4,7 @@ import asyncio
 import textwrap
 import threading
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
@@ -17,6 +18,7 @@ from shaberryta.panel.core import (
 )
 
 FIXED_NOW = datetime(2026, 1, 1, 9, 0, tzinfo=UTC)
+DATA_DIR = Path("dummy-home")
 
 
 def write_plugin(plugin_dir, name, source):
@@ -30,8 +32,8 @@ HELLO = """
     TITLE = "あいさつ"
     DEFAULT_INTERVAL = 30
 
-    def collect(options):
-        return [Item("挨拶", options.get("greeting", "こんにちは")), Item("件数", "2")]
+    def collect(ctx):
+        return [Item("挨拶", ctx.options.get("greeting", "こんにちは")), Item("件数", "2")]
 """
 
 
@@ -45,14 +47,15 @@ class FakeClock:
 
 def make_panel(plugins, **kwargs):
     kwargs.setdefault("now", lambda: FIXED_NOW)
+    kwargs.setdefault("data_dir", DATA_DIR)
     return Panel(plugins, **kwargs)
 
 
 def counting_plugin(name="counter", interval=10.0):
     calls = []
 
-    def collect(options):
-        calls.append(options)
+    def collect(ctx):
+        calls.append(ctx)
         return [Item("回数", str(len(calls)))]
 
     return Plugin(name=name, title=name, interval=interval, collect=collect), calls
@@ -86,7 +89,7 @@ def test_options_override_title_and_interval_and_reach_plugin(tmp_path):
 
 def test_defaults_when_plugin_declares_nothing(tmp_path):
     """表示名や更新間隔を書かない最小のプラグインも動く。"""
-    write_plugin(tmp_path, "tiny", "def collect(options):\n    return []\n")
+    write_plugin(tmp_path, "tiny", "def collect(ctx):\n    return []\n")
     [plugin] = load_plugins(("tiny",), tmp_path, {})
     assert plugin.title == "tiny"
     assert plugin.interval == FALLBACK_INTERVAL
@@ -126,7 +129,7 @@ def test_plugin_using_dataclass_can_be_loaded(tmp_path):
         class Reading:
             value: int
 
-        def collect(options):
+        def collect(ctx):
             return [Item("値", str(Reading(1).value))]
         """,
     )
@@ -138,7 +141,7 @@ def test_plugin_using_dataclass_can_be_loaded(tmp_path):
     ("name", "source"),
     [
         ("missing", None),
-        ("broken", "def collect(options):\n    return [\n"),
+        ("broken", "def collect(ctx):\n    return [\n"),
         ("raises", "raise RuntimeError('import failed')\n"),
         ("no_collect", "TITLE = 'x'\n"),
         ("../escape", None),
@@ -196,7 +199,7 @@ def test_concurrent_requests_collect_once():
 def test_async_plugin_is_supported():
     """通信を伴うプラグインを async 関数で書ける。"""
 
-    async def collect(options):
+    async def collect(ctx):
         await asyncio.sleep(0)
         return [Item("非同期", "ok")]
 
@@ -208,9 +211,9 @@ def test_options_are_copied_for_each_call():
     """プラグインが受け取った設定を書き換えても、次の呼び出しに影響しない。"""
     seen = []
 
-    def collect(options):
-        seen.append(dict(options))
-        options["key"] = "changed"
+    def collect(ctx):
+        seen.append(dict(ctx.options))
+        ctx.options["key"] = "changed"
         return []
 
     clock = FakeClock()
@@ -222,19 +225,37 @@ def test_options_are_copied_for_each_call():
     assert seen == [{"key": "orig"}, {"key": "orig"}]
 
 
-def raising(options):
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_plugin_receives_data_dir(asynchronous):
+    """.env の内容を環境変数に入れていないので、プラグインにデータフォルダのパスを引数で渡す。"""
+    seen = []
+
+    def sync_collect(ctx):
+        seen.append(ctx.data_dir)
+        return []
+
+    async def async_collect(ctx):
+        return sync_collect(ctx)
+
+    collect = async_collect if asynchronous else sync_collect
+    plugin = Plugin(name="d", title="d", interval=10, collect=collect)
+    asyncio.run(make_panel([plugin]).result("d"))
+    assert seen == [DATA_DIR]
+
+
+def raising(ctx):
     raise RuntimeError("API に接続できません")
 
 
-def wrong_type(options):
+def wrong_type(ctx):
     return "文字列"
 
 
-def wrong_item(options):
+def wrong_item(ctx):
     return [("ラベル", "値")]
 
 
-def wrong_value(options):
+def wrong_value(ctx):
     return [Item("数値", 3)]
 
 
@@ -263,7 +284,7 @@ def test_failing_plugin_shows_error_only_in_its_place(collect, expected):
 def test_slow_plugin_times_out():
     """応答しないプラグインがあっても、画面の更新が止まらない。"""
 
-    async def collect(options):
+    async def collect(ctx):
         await asyncio.sleep(10)
         return []
 
@@ -277,8 +298,8 @@ def test_hung_sync_plugin_is_not_called_again_until_it_returns():
     release = threading.Event()
     calls = []
 
-    def collect(options):
-        calls.append(options)
+    def collect(ctx):
+        calls.append(ctx)
         release.wait(5)
         return [Item("状態", "復帰")]
 

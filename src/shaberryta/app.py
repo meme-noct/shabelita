@@ -58,7 +58,7 @@ def create_app(
     plugins = load_plugins(
         config.panel.plugins, config.panel.plugin_dir, config.panel.plugin_options
     )
-    app.include_router(create_panel_router(Panel(plugins)))
+    app.include_router(create_panel_router(Panel(plugins, data_dir=paths.home)))
 
     preferences_store = PreferencesStore(paths.preferences_file)
     app.include_router(create_preferences_router(preferences_store))

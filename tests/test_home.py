@@ -39,6 +39,17 @@ def test_later_env_file_wins(tmp_path, user_dir):
     assert resolved.dotenv["C"] == "home"
 
 
+def test_os_env_wins_over_env_files_without_touching_os_env(tmp_path, user_dir):
+    """OS の環境変数は .env より優先する。
+    .env の値を OS の環境変数に入れない(APIキー等の機密情報が含まれる為)。"""
+    write_env(user_dir / ".env", "A=dotenv\nSECRET=dummy-key\n")
+    os_env = {"A": "os"}
+    resolved = resolve_home(os_env, user_dir)
+    assert resolved.env["A"] == "os"
+    assert resolved.env["SECRET"] == "dummy-key"
+    assert os_env == {"A": "os"}
+
+
 def test_os_env_home_wins_over_env_files(tmp_path, user_dir):
     """OS の環境変数で指定したデータフォルダは、どの .env の指定よりも優先する。"""
     write_env(user_dir / ".env", "SHABERRYTA_HOME=from-user-env\n")
