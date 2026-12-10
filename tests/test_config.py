@@ -178,7 +178,7 @@ def test_removed_config_path_env_is_rejected():
 
 
 def test_old_env_names_are_rejected_with_new_names():
-    """綴りを誤っていた旧名の環境変数は黙って無視せず、書き換え先の名前を添えて知らせる。"""
+    """綴りを誤っていた旧名の環境変数は黙って無視せず、書き換え先のキーを添えて知らせる。"""
     with pytest.raises(ConfigError, match="SHABERRYTA_HOST → SHABELITA_HOST"):
         load_runtime_env({"SHABERRYTA_HOST": "0.0.0.0", "SHABELITA_PORT": "9000"})
 

@@ -15,7 +15,7 @@ def _write(path: Path, text: str) -> None:
 
 
 def test_old_dir_is_copied_with_contents(tmp_path):
-    """名前を訂正しても、旧名のフォルダにあった .env やデータを引き継いで起動できる。"""
+    """リネーム後も、旧名のフォルダにあった .env やデータを引き継いで起動できる。"""
     old, new = tmp_path / "shaberryta", tmp_path / "shabelita"
     _write(old / ".env", "OPENROUTER_API_KEY=dummy-key\n")
     _write(old / "data" / "conversations" / "a.yaml", "id: a\n")
@@ -29,7 +29,7 @@ def test_old_dir_is_copied_with_contents(tmp_path):
 
 
 def test_existing_new_dir_is_left_untouched(tmp_path):
-    """新しい名前のフォルダがあれば、移行済みとみなして中身を変えず、毎回の起動で騒がない。"""
+    """新しい名前のフォルダが既にある場合、移行済みとみなす。"""
     old, new = tmp_path / "shaberryta", tmp_path / "shabelita"
     _write(old / ".env", "A=old\n")
     _write(new / ".env", "A=new\n")

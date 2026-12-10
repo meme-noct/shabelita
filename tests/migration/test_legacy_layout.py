@@ -61,7 +61,7 @@ def test_existing_data_in_home_is_not_overwritten(tmp_path):
 
 
 def test_home_at_legacy_data_dir_is_not_reported(tmp_path):
-    """HOME を古い data/ と同じ場所にしていても、移すものがないのに警告を出さない。"""
+    """SHABELITA_HOME を古い data/ と同じ場所にしたとき、移行すべきものがないのに警告を出さない。"""
     base = tmp_path / "app"
     paths = DataPaths(home=base / "data", assistant_dirs=())
     _write(paths.memo_file, "memos: []\n")

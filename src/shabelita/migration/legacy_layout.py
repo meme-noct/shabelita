@@ -115,7 +115,8 @@ def _copy_item(
     source: Path, dest: Path, report: MigrationReport, copy: Callable[[Path], None]
 ) -> None:
     if dest.exists():
-        # HOME を古い data/ と同じ場所にしていると、移行元と移行先が同じになる。移すものはない
+        # SHABELITA_HOME に明示的に旧式の data/ と同じパスを設定した場所、
+        # 移行が必要と誤認され、移行元と移行先が同じになる。無視する。
         if os.path.samefile(source, dest):
             return
         report.messages.append(
