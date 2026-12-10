@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 
 from shabelita.app import create_app
 from shabelita.assistant.definition import AssistantDef
-from shabelita.config import AssistantConfig, Config, PanelConfig
+from shabelita.config import AssistantConfig, Config
 from shabelita.conversations.store import ConversationStore, Exchange
 from shabelita.paths import DataPaths
 
@@ -17,7 +17,6 @@ UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 @pytest.fixture
 def client(tmp_path):
     config = Config(
-        panel=PanelConfig(plugins=()),
         assistant=AssistantConfig(folder="current"),
     )
     assistant = AssistantDef(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")

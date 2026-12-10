@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from shabelita.app import create_app
 from shabelita.assistant.definition import AssistantDef
-from shabelita.config import Config, PanelConfig
+from shabelita.config import Config
 from shabelita.paths import DataPaths
 
 
@@ -15,8 +15,7 @@ def data_dir(tmp_path):
 
 
 def make_app(data_dir):
-    # プラグインは読み込まず、実際の plugins フォルダに左右されないようにする
-    config = Config(panel=PanelConfig(plugins=()))
+    config = Config()
     assistant = AssistantDef(name="テスト子", prompt="", portrait_dir=data_dir / "portraits")
     return create_app(config, assistant, DataPaths(home=data_dir, assistant_dirs=()))
 

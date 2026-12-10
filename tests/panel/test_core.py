@@ -110,13 +110,13 @@ def test_builtin_plugin_is_loaded(tmp_path):
 
 
 def test_without_plugin_dir_only_builtin_is_used(tmp_path, monkeypatch):
-    """追加プラグインのフォルダを指定しなければ、組み込みだけを使い、見つからない理由も伝える。"""
+    """追加プラグインのフォルダを指定しなければ、組み込みだけを使い、ないものはエラーとして伝える。"""
     monkeypatch.chdir(tmp_path)
     write_plugin(tmp_path / "plugins", "hello", HELLO)
     builtin, missing = load_plugins(("pc_status", "hello"), None, {})
     assert builtin.load_error is None
     assert missing.load_error is not None
-    assert "plugin_dir" in missing.load_error
+    assert "hello" in missing.load_error
 
 
 def test_user_plugin_overrides_builtin(tmp_path):

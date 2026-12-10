@@ -31,6 +31,8 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 BUILTIN_PACKAGE = "shabelita.panel.plugins"
+# 情報パネルに表示するプラグイン(表示順)
+DEFAULT_PLUGIN_NAMES = ("pc_status",)
 USER_MODULE_PREFIX = "shabelita_user_plugins"
 FALLBACK_INTERVAL = 60.0
 MIN_INTERVAL = 1.0
@@ -145,10 +147,7 @@ def _import_plugin(name: str, plugin_dir: Path | None) -> ModuleType:
     except ModuleNotFoundError as e:
         if e.name == f"{BUILTIN_PACKAGE}.{name}":
             if path is None:
-                raise PluginLoadError(
-                    f"組み込みのプラグイン {name} はありません"
-                    "(追加プラグインを使うには [panel] plugin_dir を設定してください)"
-                ) from e
+                raise PluginLoadError(f"組み込みのプラグイン {name} はありません") from e
             raise PluginLoadError(f"{path} も組み込みのプラグインも見つかりません") from e
         raise
 

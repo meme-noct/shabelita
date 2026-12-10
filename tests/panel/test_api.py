@@ -3,12 +3,11 @@
 import textwrap
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from shabelita.app import create_app
-from shabelita.assistant.definition import AssistantDef
-from shabelita.config import Config, PanelConfig
-from shabelita.paths import DataPaths
+from shabelita.panel.api import create_panel_router
+from shabelita.panel.core import Panel, load_plugins
 
 PLUGINS = {
     "hello": """
@@ -33,16 +32,14 @@ def client(tmp_path):
     plugin_dir.mkdir()
     for name, source in PLUGINS.items():
         (plugin_dir / f"{name}.py").write_text(textwrap.dedent(source), encoding="utf-8")
-    config = Config(
-        panel=PanelConfig(plugins=("hello", "broken", "missing"), plugin_dir=plugin_dir),
-    )
-    paths = DataPaths(home=tmp_path / "data", assistant_dirs=())
-    assistant = AssistantDef(name="テスト子", prompt="", portrait_dir=tmp_path / "portraits")
-    return TestClient(create_app(config, assistant, paths), base_url="http://localhost")
+    plugins = load_plugins(("hello", "broken", "missing"), plugin_dir, {})
+    app = FastAPI()
+    app.include_router(create_panel_router(Panel(plugins, data_dir=tmp_path / "data")))
+    return TestClient(app)
 
 
-def test_plugin_list_follows_config_order(client):
-    """設定で有効にしたプラグインが、設定の順に表示名と更新間隔つきで並ぶ。"""
+def test_plugin_list_follows_load_order(client):
+    """読み込んだプラグインが、指定した順に表示名と更新間隔つきで並ぶ。"""
     plugins = client.get("/api/panel").json()
     assert [p["name"] for p in plugins] == ["hello", "broken", "missing"]
     assert plugins[0] == {"name": "hello", "title": "あいさつ", "interval": 30}

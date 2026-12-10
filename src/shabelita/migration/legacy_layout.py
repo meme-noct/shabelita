@@ -90,8 +90,7 @@ def v_0_2_migrate_legacy_layout(base_dir: Path | None, paths: DataPaths) -> Migr
     legacy_plugins = base / LEGACY_PLUGIN_DIR_NAME
     if legacy_plugins.is_dir():
         report.messages.append(
-            f"追加プラグインは自動では移しません: {legacy_plugins}"
-            "(使うときは README の手順でデータフォルダへ移し、plugin_dir を書いてください)"
+            f"追加プラグインは当面使えないため、移行しません: {legacy_plugins}"
         )
     return report
 

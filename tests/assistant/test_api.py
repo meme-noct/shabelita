@@ -12,7 +12,7 @@ from shabelita.app import create_app
 from shabelita.assistant.api import ChatIn, create_assistant_router
 from shabelita.assistant.chat import OpenRouterClient
 from shabelita.assistant.definition import AssistantDef, AssistantDefRepository
-from shabelita.config import AssistantConfig, ChatConfig, Config, PanelConfig
+from shabelita.config import AssistantConfig, ChatConfig, Config
 from shabelita.conversations.store import ConversationStore, Exchange
 from shabelita.paths import DataPaths
 from shabelita.preferences.store import PreferencesStore
@@ -37,7 +37,6 @@ def reply(*texts: str) -> httpx2.Response:
 
 def make_client(tmp_path, fake: FakeOpenRouter | None = None, api_key="dummy-key") -> TestClient:
     config = Config(
-        panel=PanelConfig(plugins=()),
         assistant=AssistantConfig(folder="current"),
         chat=ChatConfig(model="dummy/model", max_turns=1),
     )

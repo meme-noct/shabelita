@@ -15,7 +15,7 @@ from shabelita.conversations.store import ConversationStore
 from shabelita.memos.api import create_memo_router
 from shabelita.memos.store import MemoStore
 from shabelita.panel.api import create_panel_router
-from shabelita.panel.core import Panel, load_plugins
+from shabelita.panel.core import DEFAULT_PLUGIN_NAMES, Panel, load_plugins
 from shabelita.paths import DataPaths
 from shabelita.preferences.api import create_preferences_router
 from shabelita.preferences.store import PreferencesStore
@@ -54,14 +54,9 @@ def create_app(
     memo_store = MemoStore(paths.memo_file)
     app.include_router(create_memo_router(memo_store))
 
-    # プラグインは起動時に一度だけ読み込む(追加・変更したら再起動する)。
-    # 追加プラグインのフォルダの相対パスはデータフォルダが基準(絶対パスはそのまま)
-    plugin_dir = config.panel.plugin_dir
-    plugins = load_plugins(
-        config.panel.plugins,
-        paths.home / plugin_dir if plugin_dir is not None else None,
-        config.panel.plugin_options,
-    )
+    # プラグインは起動時に一度だけ読み込む。プラグインの仕様は当面内部仕様なので、
+    # 設定ファイルからは変えられず、組み込みのプラグインを既定の設定で使う
+    plugins = load_plugins(DEFAULT_PLUGIN_NAMES, None, {})
     app.include_router(create_panel_router(Panel(plugins, data_dir=paths.home)))
 
     preferences_store = PreferencesStore(paths.preferences_file)

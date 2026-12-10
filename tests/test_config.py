@@ -1,7 +1,6 @@
 """config モジュールのテスト: TOML 設定と環境変数の読み込みを確かめる。"""
 
 import re
-from pathlib import Path
 
 import pytest
 
@@ -11,7 +10,6 @@ from shabelita.config import (
     DEFAULT_CHAT_MODEL,
     DEFAULT_LISTEN_HOST,
     DEFAULT_LISTEN_PORT,
-    DEFAULT_PANEL_PLUGINS,
     Config,
     ConfigError,
     ensure_config_file,
@@ -32,8 +30,6 @@ def test_example_config_documents_actual_defaults():
     uncommented = re.sub(r"(?m)^# (\w+ = .*)$", r"\1", example_config_text())
     config = parse_config(uncommented)
     assert config.server == Config().server
-    assert config.panel.plugins == DEFAULT_PANEL_PLUGINS
-    assert config.panel.plugin_dir is None
     assert config.assistant.folder == DEFAULT_ASSISTANT_FOLDER
     assert config.chat.model == DEFAULT_CHAT_MODEL
     assert config.chat.max_turns == DEFAULT_CHAT_MAX_TURNS
@@ -67,15 +63,23 @@ def test_removed_data_dir_is_rejected():
         parse_config('[storage]\ndata_dir = "D:/shabelita-data"\n')
 
 
-def test_panel_config_is_read():
-    """表示するプラグインとその順番、置き場所、プラグインごとの設定を変えられる。"""
-    config = parse_config(
-        '[panel]\nplugins = ["weather", "pc_status"]\nplugin_dir = "my-plugins"\n'
-        '[plugins.weather]\ninterval = 600\ncity = "Tokyo"\n'
-    )
-    assert config.panel.plugins == ("weather", "pc_status")
-    assert config.panel.plugin_dir == Path("my-plugins")
-    assert config.panel.plugin_options == {"weather": {"interval": 600, "city": "Tokyo"}}
+@pytest.mark.parametrize(
+    "text",
+    [
+        '[panel]\nplugins = ["pc_status"]\n',
+        '[panel]\nplugin_dir = "my-plugins"\n',
+        "[plugins.pc_status]\ninterval = 5\n",
+    ],
+)
+def test_removed_panel_config_is_rejected(text):
+    """プラグインの設定が残っていたら、効かないまま黙って動かさず起動前に知らせる。"""
+    with pytest.raises(ConfigError, match="廃止"):
+        parse_config(text)
+
+
+def test_empty_panel_table_from_old_example_is_accepted():
+    """以前の見本どおり中身が空の [panel] が残っているだけなら、書き直さずに起動できる。"""
+    assert parse_config("[panel]\n# plugins = []\n") == Config()
 
 
 def test_assistant_folder_is_read():
@@ -97,17 +101,6 @@ def test_repetition_penalty_is_read_and_optional():
     assert parse_config("").chat.repetition_penalty is None
 
 
-def test_custom_plugins_are_not_read_unless_configured():
-    """追加プラグインのフォルダを指定しない限り、どこのファイルもプラグインとして実行しない。"""
-    assert parse_config("[panel]\nplugins = []\n").panel.plugin_dir is None
-    assert Config().panel.plugin_dir is None
-
-
-def test_panel_can_be_emptied():
-    """情報パネルのプラグインをすべて外せる。"""
-    assert parse_config("[panel]\nplugins = []\n").panel.plugins == ()
-
-
 def test_empty_config_uses_defaults():
     """設定項目を省略しても既定値で動く。"""
     assert parse_config("") == Config()
@@ -119,10 +112,8 @@ def test_empty_config_uses_defaults():
         "[server\n",
         "server = 1\n",
         "storage = 1\n",
-        '[panel]\nplugins = "pc_status"\n',
-        '[panel]\nplugin_dir = ""\n',
+        "panel = 1\n",
         "plugins = 1\n",
-        "[plugins]\npc_status = 1\n",
         '[server]\nallowed_hosts = "my-pc.local"\n',
         "[server]\nallowed_hosts = [1]\n",
         "assistant = 1\n",

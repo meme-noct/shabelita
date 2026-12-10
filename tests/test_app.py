@@ -3,20 +3,18 @@
 import json
 import re
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from shabelita.app import STATIC_DIR, create_app
 from shabelita.assistant.definition import AssistantDef
-from shabelita.config import Config, PanelConfig, ServerConfig
+from shabelita.config import Config, ServerConfig
 from shabelita.paths import DataPaths
 
 
 @pytest.fixture
 def config():
-    # 既定では追加プラグインのフォルダを読まないので、実際のファイルには触れない
     return Config()
 
 
@@ -127,15 +125,13 @@ def test_builtin_pc_status_is_enabled_by_default(config, assistant, paths):
     assert [p["name"] for p in client.get("/api/panel").json()] == ["pc_status"]
 
 
-def test_relative_plugin_dir_is_under_data_folder(config, assistant, paths):
-    """相対パスで指定した追加プラグインのフォルダは、起動したフォルダではなくデータフォルダから探す。"""
-    plugin_dir = paths.home / "my-plugins"
-    plugin_dir.mkdir(parents=True)
-    (plugin_dir / "hello.py").write_text(
-        'TITLE = "自作"\n\ndef collect(ctx):\n    return []\n', encoding="utf-8"
-    )
-    config = replace(
-        config, panel=PanelConfig(plugins=("hello",), plugin_dir=Path("my-plugins"))
-    )
+def test_custom_plugins_are_not_read(config, assistant, paths, tmp_path, monkeypatch):
+    """プラグインの仕様は当面内部仕様なので、データフォルダや起動したフォルダに置いたファイルを実行しない。"""
+    monkeypatch.chdir(tmp_path)
+    for plugin_dir in (paths.home / "plugins", tmp_path / "plugins"):
+        plugin_dir.mkdir(parents=True)
+        (plugin_dir / "pc_status.py").write_text(
+            'TITLE = "自作"\n\ndef collect(ctx):\n    return []\n', encoding="utf-8"
+        )
     client = TestClient(create_app(config, assistant, paths), base_url="http://localhost")
-    assert [p["title"] for p in client.get("/api/panel").json()] == ["自作"]
+    assert [p["title"] for p in client.get("/api/panel").json()] == ["PC の状態"]

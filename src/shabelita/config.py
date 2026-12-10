@@ -9,14 +9,12 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
-from typing import Any
 
 from shabelita.storage import atomic_write
 
 # パッケージに同梱した設定ファイルの見本。初回起動時にデータフォルダへコピーする
 EXAMPLE_CONFIG_NAME = "config.example.toml"
 
-DEFAULT_PANEL_PLUGINS = ("pc_status",)
 # assistants/ 以下のフォルダ名。同梱のデフォルトは「御園 蕾」
 DEFAULT_ASSISTANT_FOLDER = "tsubomi"
 # assistants/ の外を指せないよう、フォルダ名に使える文字を絞る(パスでの指定は受け付けない)
@@ -48,17 +46,6 @@ class ServerConfig:
 
 
 @dataclass(frozen=True)
-class PanelConfig:
-    # 情報パネルに表示するプラグインの名前(表示順)
-    plugins: tuple[str, ...] = DEFAULT_PANEL_PLUGINS
-    # 追加プラグインを置くフォルダ。None なら組み込みのプラグインだけを使う。
-    # 相対パスはデータフォルダが基準(HOME を知る呼び出し側で組み合わせる)
-    plugin_dir: Path | None = None
-    # プラグインごとの設定([plugins.<名前>] の中身)
-    plugin_options: dict[str, dict[str, Any]] = field(default_factory=dict)
-
-
-@dataclass(frozen=True)
 class AssistantConfig:
     # 使うアシスタントの、assistants/ 以下のフォルダ名
     folder: str = DEFAULT_ASSISTANT_FOLDER
@@ -77,7 +64,6 @@ class ChatConfig:
 @dataclass(frozen=True)
 class Config:
     server: ServerConfig = field(default_factory=ServerConfig)
-    panel: PanelConfig = field(default_factory=PanelConfig)
     assistant: AssistantConfig = field(default_factory=AssistantConfig)
     chat: ChatConfig = field(default_factory=ChatConfig)
 
@@ -106,16 +92,14 @@ def parse_config(text: str) -> Config:
             "データフォルダは環境変数 SHABELITA_HOME で指定してください"
         )
 
-    panel = _table(data, "panel")
-    plugins = _str_list(panel, "panel.plugins", DEFAULT_PANEL_PLUGINS)
-    plugin_dir = None
-    if "plugin_dir" in panel:
-        plugin_dir = Path(_non_empty_str(panel, "panel.plugin_dir", ""))
-
-    plugin_options = _table(data, "plugins")
-    for name, options in plugin_options.items():
-        if not isinstance(options, dict):
-            raise ConfigError(f"[plugins.{name}] はテーブルで指定してください")
+    # プラグインの仕様は当面内部仕様なので、設定ファイルからは変えられない。
+    # 以前の見本には中身が空の [panel] があったため、空のテーブルだけは受け付ける
+    if _table(data, "panel") or _table(data, "plugins"):
+        raise ConfigError(
+            "[panel] と [plugins.<名前>] は廃止しました。"
+            "情報パネルは組み込みのプラグインを既定の設定で表示します。"
+            "config.toml からこれらの設定を消してください"
+        )
 
     folder = _table(data, "assistant").get("folder", DEFAULT_ASSISTANT_FOLDER)
     if not isinstance(folder, str) or not is_valid_assistant_folder(folder):
@@ -141,9 +125,6 @@ def parse_config(text: str) -> Config:
 
     return Config(
         server=ServerConfig(allowed_hosts=allowed_hosts),
-        panel=PanelConfig(
-            plugins=plugins, plugin_dir=plugin_dir, plugin_options=plugin_options
-        ),
         assistant=AssistantConfig(folder=folder),
         chat=ChatConfig(model=model, max_turns=max_turns, repetition_penalty=repetition_penalty),
     )
