@@ -60,6 +60,19 @@ def test_existing_data_in_home_is_not_overwritten(tmp_path):
     assert any("コピーしませんでした" in m for m in report.messages)
 
 
+def test_home_at_legacy_data_dir_is_not_reported(tmp_path):
+    """HOME を古い data/ と同じ場所にしていても、移すものがないのに警告を出さない。"""
+    base = tmp_path / "app"
+    paths = DataPaths(home=base / "data", assistant_dirs=())
+    _write(paths.memo_file, "memos: []\n")
+    _write(paths.conversation_dir / "a.yaml", "id: a\n")
+
+    report = v_0_2_migrate_legacy_layout(base, paths)
+
+    assert report.messages == []
+    assert paths.memo_file.read_text(encoding="utf-8") == "memos: []\n"
+
+
 def test_data_dir_in_legacy_config_is_followed_and_disabled(tmp_path):
     """古い設定の data_dir が指す場所から移し、移した設定は今の版でそのまま読める。"""
     base, paths = _setup(tmp_path)

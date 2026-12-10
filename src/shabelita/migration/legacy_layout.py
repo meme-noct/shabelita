@@ -115,6 +115,9 @@ def _copy_item(
     source: Path, dest: Path, report: MigrationReport, copy: Callable[[Path], None]
 ) -> None:
     if dest.exists():
+        # HOME を古い data/ と同じ場所にしていると、移行元と移行先が同じになる。移すものはない
+        if os.path.samefile(source, dest):
+            return
         report.messages.append(
             f"移行先にすでにあるため、コピーしませんでした: {source} → {dest}"
             "(必要なら手で移し、不要なら元を消してください)"
