@@ -1,6 +1,6 @@
 [project]
 name = "shabelita"
-version = "0.1.0"
+version = "0.3.0"
 description = "無機質なダッシュボードを装い、ボタン一つでうちの子キャラクターと会話できる Web アプリ"
 authors = [
     { name = "meme.noct", email = "117571-meme-noct@users.noreply.gitgud.io" }
