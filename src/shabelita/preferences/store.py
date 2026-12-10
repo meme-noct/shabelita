@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from shaberryta.storage import StoreError, write_yaml
+from shabelita.storage import StoreError, write_yaml
 
 
 class PreferencesStoreError(StoreError):

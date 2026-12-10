@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi import Path as PathParam
 from pydantic import BaseModel, Field
 
-from shaberryta.conversations.store import (
+from shabelita.conversations.store import (
     ID_PATTERN,
     Conversation,
     ConversationNotArchivedError,

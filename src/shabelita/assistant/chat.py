@@ -7,7 +7,7 @@ from typing import Literal
 
 import httpx2
 
-from shaberryta.conversations.store import Exchange
+from shabelita.conversations.store import Exchange
 
 OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
 

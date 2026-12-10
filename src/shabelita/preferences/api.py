@@ -3,7 +3,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
 
-from shaberryta.preferences.store import Preferences, PreferencesStore
+from shabelita.preferences.store import Preferences, PreferencesStore
 
 
 class PreferencesBody(BaseModel):

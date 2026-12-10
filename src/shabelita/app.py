@@ -6,21 +6,21 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from shaberryta.assistant.api import create_assistant_router
-from shaberryta.assistant.chat import OpenRouterClient
-from shaberryta.assistant.definition import AssistantDef, AssistantDefRepository
-from shaberryta.config import Config
-from shaberryta.conversations.api import create_conversation_router
-from shaberryta.conversations.store import ConversationStore
-from shaberryta.memos.api import create_memo_router
-from shaberryta.memos.store import MemoStore
-from shaberryta.panel.api import create_panel_router
-from shaberryta.panel.core import Panel, load_plugins
-from shaberryta.paths import DataPaths
-from shaberryta.preferences.api import create_preferences_router
-from shaberryta.preferences.store import PreferencesStore
-from shaberryta.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
-from shaberryta.storage import StoreError
+from shabelita.assistant.api import create_assistant_router
+from shabelita.assistant.chat import OpenRouterClient
+from shabelita.assistant.definition import AssistantDef, AssistantDefRepository
+from shabelita.config import Config
+from shabelita.conversations.api import create_conversation_router
+from shabelita.conversations.store import ConversationStore
+from shabelita.memos.api import create_memo_router
+from shabelita.memos.store import MemoStore
+from shabelita.panel.api import create_panel_router
+from shabelita.panel.core import Panel, load_plugins
+from shabelita.paths import DataPaths
+from shabelita.preferences.api import create_preferences_router
+from shabelita.preferences.store import PreferencesStore
+from shabelita.security import DEFAULT_ALLOWED_HOSTS, HostOriginGuard
+from shabelita.storage import StoreError
 
 STATIC_DIR = Path(__file__).parent / "static"
 

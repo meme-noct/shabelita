@@ -7,7 +7,7 @@ from starlette.routing import Route, WebSocketRoute
 from starlette.testclient import TestClient
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
-from shaberryta.security import (
+from shabelita.security import (
     DEFAULT_ALLOWED_HOSTS,
     WS_POLICY_VIOLATION,
     HostOriginGuard,

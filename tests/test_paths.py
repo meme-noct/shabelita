@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from shaberryta.assistant.definition import load_assistant_def
-from shaberryta.config import ConfigError
-from shaberryta.paths import assistant_search_dirs
+from shabelita.assistant.definition import load_assistant_def
+from shabelita.config import ConfigError
+from shabelita.paths import assistant_search_dirs
 
 
 def _write_assistant(parent: Path, folder: str, name: str) -> None:

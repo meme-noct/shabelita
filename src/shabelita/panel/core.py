@@ -30,8 +30,8 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-BUILTIN_PACKAGE = "shaberryta.panel.plugins"
-USER_MODULE_PREFIX = "shaberryta_user_plugins"
+BUILTIN_PACKAGE = "shabelita.panel.plugins"
+USER_MODULE_PREFIX = "shabelita_user_plugins"
 FALLBACK_INTERVAL = 60.0
 MIN_INTERVAL = 1.0
 COLLECT_TIMEOUT = 10.0
@@ -54,7 +54,7 @@ class PluginContext:
 
     # 設定ファイルの [plugins.<名前>] から interval と title を除いたもの。呼び出しごとの複製
     options: dict[str, Any]
-    # データフォルダ(SHABERRYTA_HOME)
+    # データフォルダ(SHABELITA_HOME)
     data_dir: Path
 
 

@@ -2,7 +2,7 @@
 
 import pytest
 
-from shaberryta.assistant.portrait import find_portrait
+from shabelita.assistant.portrait import find_portrait
 
 
 def test_png_is_found(tmp_path):

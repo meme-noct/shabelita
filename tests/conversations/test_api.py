@@ -5,11 +5,11 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 
-from shaberryta.app import create_app
-from shaberryta.assistant.definition import AssistantDef
-from shaberryta.config import AssistantConfig, Config, PanelConfig
-from shaberryta.conversations.store import ConversationStore, Exchange
-from shaberryta.paths import DataPaths
+from shabelita.app import create_app
+from shabelita.assistant.definition import AssistantDef
+from shabelita.config import AssistantConfig, Config, PanelConfig
+from shabelita.conversations.store import ConversationStore, Exchange
+from shabelita.paths import DataPaths
 
 UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 

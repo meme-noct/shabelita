@@ -18,9 +18,18 @@
 
 ## 起動
 
-`shaberryta.bat` または `./shaberryta` を実行し、ブラウザで <http://127.0.0.1:37283/> を開いてください。
+`shabelita.bat` または `./shabelita` を実行し、ブラウザで <http://127.0.0.1:37283/> を開いてください。
 
 起動スクリプトを使わず `uv` を直接叩くとエラーで落ちます。現状仕様です。
+
+### v0.2.0 以前からの更新
+
+v0.2.0 までの名前「shaberryta」は綴りの誤りだったため、「shabelita」に改めました。
+
+- 起動スクリプトは `shabelita.bat` / `./shabelita` に変わりました
+- 環境変数の `SHABERRYTA_` は `SHABELITA_` に変わりました(例: `SHABERRYTA_HOME` → `SHABELITA_HOME`)。OS の環境変数や `.env` に旧名が残っていると、新しい名前を案内してエラーで止まります
+- データフォルダの既定の場所も新しい名前に変わりました。新しい名前のフォルダがまだなければ、起動時に旧名のフォルダ(例: `~/.local/share/shaberryta`)を丸ごとコピーします。元のフォルダは残るので、確認してから消してください
+- 追加プラグインの `from shaberryta.panel import ...` は `from shabelita.panel import ...` に書き換えてください。書き換えるまで、そのプラグインの項目はエラー表示になります
 
 ### データフォルダ
 
@@ -28,11 +37,11 @@
 
 既定の場所は OS のユーザーデータフォルダです。
 
-- Windows: `C:\Users\<ユーザー名>\AppData\Local\shaberryta`
-- Linux: `~/.local/share/shaberryta`
-- macOS: `~/Library/Application Support/shaberryta`
+- Windows: `C:\Users\<ユーザー名>\AppData\Local\shabelita`
+- Linux: `~/.local/share/shabelita`
+- macOS: `~/Library/Application Support/shabelita`
 
-別の場所にするときは `SHABERRYTA_HOME` を指定します。
+別の場所にするときは `SHABELITA_HOME` を指定します。
 
 ```text
 <データフォルダ>/
@@ -54,34 +63,34 @@
 
 | 環境変数 | 内容 | 既定値 |
 | --- | --- | --- |
-| `SHABERRYTA_HOME` | データフォルダ | OS のユーザーデータフォルダ |
-| `SHABERRYTA_HOST` | 待ち受けアドレス | `127.0.0.1` |
-| `SHABERRYTA_PORT` | 待ち受けポート | `37283` |
+| `SHABELITA_HOME` | データフォルダ | OS のユーザーデータフォルダ |
+| `SHABELITA_HOST` | 待ち受けアドレス | `127.0.0.1` |
+| `SHABELITA_PORT` | 待ち受けポート | `37283` |
 | `OPENROUTER_API_KEY` | OpenRouter の API キー(チャットに使う。`.env` に書く) | なし |
 
 `.env` は次の順に後勝ちで読み込まれます。
 OS の環境変数で設定された値は `.env` より優先されます。
 
-1. 起動スクリプト(`shaberryta.bat` / `shaberryta`)と同じフォルダの `.env`
+1. 起動スクリプト(`shabelita.bat` / `shabelita`)と同じフォルダの `.env`
 2. OS のユーザーデータフォルダの `.env`
-3. 環境変数または上記1.2.に書かれた `SHABERRYTA_HOME` の中の `.env`
+3. 環境変数または上記1.2.に書かれた `SHABELITA_HOME` の中の `.env`
 
-- 上記1.2.のみ `.env` から `SHABERRYTA_HOME` を設定できます。
-- 上記3.の `.env` では `SHABERRYTA_HOME` は設定できません。エラーになります。
-- `.env` に記載する場合のみ、 `SHABERRYTA_HOME` に相対パスを指定することが可能で、 `.env` を基準に解決されます。
-- OSの環境変数から `SHABERRYTA_HOME` を指定する場合は絶対パスしか指定できません。相対パスはエラーになります。
+- 上記1.2.のみ `.env` から `SHABELITA_HOME` を設定できます。
+- 上記3.の `.env` では `SHABELITA_HOME` は設定できません。エラーになります。
+- `.env` に記載する場合のみ、 `SHABELITA_HOME` に相対パスを指定することが可能で、 `.env` を基準に解決されます。
+- OSの環境変数から `SHABELITA_HOME` を指定する場合は絶対パスしか指定できません。相対パスはエラーになります。
 
 ### Docker で動かす場合の注意
 
-現在このアプリには認証機構がありません。コンテナ内では `SHABERRYTA_HOST=0.0.0.0` で待ち受け、コンテナのポートは**ホストの `127.0.0.1` にだけ公開**してください。
+現在このアプリには認証機構がありません。コンテナ内では `SHABELITA_HOST=0.0.0.0` で待ち受け、コンテナのポートは**ホストの `127.0.0.1` にだけ公開**してください。
 
 ```powershell
-docker run -e SHABERRYTA_HOST=0.0.0.0 -p 127.0.0.1:37283:37283 ...
+docker run -e SHABELITA_HOST=0.0.0.0 -p 127.0.0.1:37283:37283 ...
 ```
 
 `-p 37283:37283` のように書くと、同じネットワークの他の端末からも接続できてしまいます。
 
-データを永続化するには、環境変数 `SHABERRYTA_HOME` にボリュームをマウントしたフォルダ(絶対パス)を指定してください。
+データを永続化するには、環境変数 `SHABELITA_HOME` にボリュームをマウントしたフォルダ(絶対パス)を指定してください。
 
 ## うちの子モード
 
@@ -159,7 +168,7 @@ prompt = """
 組み込みプラグインと同じ名前のプラグインが `plugin_dir` 以下に存在する場合、追加プラグインが優先されます。
 
 ```python
-from shaberryta.panel import Item, PluginContext
+from shabelita.panel import Item, PluginContext
 
 TITLE = "あいさつ"       # 表示名(省略するとプラグイン名)
 DEFAULT_INTERVAL = 60   # 更新間隔の秒数(省略すると 60)

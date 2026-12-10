@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from shaberryta.conversations.store import (
+from shabelita.conversations.store import (
     ConversationNotArchivedError,
     ConversationNotFoundError,
     ConversationStore,
@@ -145,7 +145,7 @@ def test_failed_write_keeps_previous_file(store, directory, monkeypatch):
     def broken_replace(src, dst):
         raise OSError("disk full")
 
-    monkeypatch.setattr("shaberryta.storage.os.replace", broken_replace)
+    monkeypatch.setattr("shabelita.storage.os.replace", broken_replace)
     with pytest.raises(ConversationStoreError):
         store.append(conversation.id, exchange(1))
 

@@ -8,14 +8,14 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
-from shaberryta.app import create_app
-from shaberryta.assistant.api import ChatIn, create_assistant_router
-from shaberryta.assistant.chat import OpenRouterClient
-from shaberryta.assistant.definition import AssistantDef, AssistantDefRepository
-from shaberryta.config import AssistantConfig, ChatConfig, Config, PanelConfig
-from shaberryta.conversations.store import ConversationStore, Exchange
-from shaberryta.paths import DataPaths
-from shaberryta.preferences.store import PreferencesStore
+from shabelita.app import create_app
+from shabelita.assistant.api import ChatIn, create_assistant_router
+from shabelita.assistant.chat import OpenRouterClient
+from shabelita.assistant.definition import AssistantDef, AssistantDefRepository
+from shabelita.config import AssistantConfig, ChatConfig, Config, PanelConfig
+from shabelita.conversations.store import ConversationStore, Exchange
+from shabelita.paths import DataPaths
+from shabelita.preferences.store import PreferencesStore
 
 
 class FakeOpenRouter:

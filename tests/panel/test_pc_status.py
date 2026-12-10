@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from shaberryta.panel import Item, PluginContext
-from shaberryta.panel.plugins import pc_status
+from shabelita.panel import Item, PluginContext
+from shabelita.panel.plugins import pc_status
 
 GIB = 1024**3
 Memory = namedtuple("Memory", "total available")

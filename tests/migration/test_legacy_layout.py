@@ -5,9 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from shaberryta.config import parse_config
-from shaberryta.migration.legacy_layout import MigrationError, v_0_2_migrate_legacy_layout
-from shaberryta.paths import DataPaths
+from shabelita.config import parse_config
+from shabelita.migration.legacy_layout import MigrationError, v_0_2_migrate_legacy_layout
+from shabelita.paths import DataPaths
 
 
 def _setup(tmp_path: Path) -> tuple[Path, DataPaths]:

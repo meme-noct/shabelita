@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import httpx2
 import pytest
 
-from shaberryta.assistant.chat import (
+from shabelita.assistant.chat import (
     OPENROUTER_CHAT_URL,
     ChatError,
     Message,
@@ -16,7 +16,7 @@ from shaberryta.assistant.chat import (
     build_messages,
     history_messages,
 )
-from shaberryta.conversations.store import Exchange
+from shabelita.conversations.store import Exchange
 
 
 def conversation(turns: int) -> list[Message]:

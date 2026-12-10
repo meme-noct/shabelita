@@ -5,14 +5,14 @@ import textwrap
 import pytest
 from fastapi.testclient import TestClient
 
-from shaberryta.app import create_app
-from shaberryta.assistant.definition import AssistantDef
-from shaberryta.config import Config, PanelConfig
-from shaberryta.paths import DataPaths
+from shabelita.app import create_app
+from shabelita.assistant.definition import AssistantDef
+from shabelita.config import Config, PanelConfig
+from shabelita.paths import DataPaths
 
 PLUGINS = {
     "hello": """
-        from shaberryta.panel import Item
+        from shabelita.panel import Item
 
         TITLE = "あいさつ"
         DEFAULT_INTERVAL = 30

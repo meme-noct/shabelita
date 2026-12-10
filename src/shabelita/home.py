@@ -3,12 +3,12 @@
 .env は次の順に読み、後から読んだ値で上書きする。
 OS の環境変数はどの .env よりも優先する。
 
-1. SHABERRYTA_BASE_DIR(起動スクリプトのフォルダ)の .env
+1. SHABELITA_BASE_DIR(起動スクリプトのフォルダ)の .env
    (起動スクリプトが設定する。未設定のときやファイルがないときは飛ばす)
 2. ユーザーデータフォルダの .env
 3. HOME の .env(2 と同じ場所なら重複するので読まない)
 
-SHABERRYTA_HOME は OS の環境変数、2、1 の順に優先し(空の値は未設定とみなす)、
+SHABELITA_HOME は OS の環境変数、2、1 の順に優先し(空の値は未設定とみなす)、
 3 に書くことはできない。
 
 .env には API キーなどの秘密情報が入るため、読んだ値は os.environ に入れない。
@@ -22,11 +22,11 @@ from pathlib import Path
 
 from dotenv import dotenv_values
 
-from shaberryta.config import ConfigError
-from shaberryta.storage import atomic_write
+from shabelita.config import ConfigError
+from shabelita.storage import atomic_write
 
-ENV_HOME = "SHABERRYTA_HOME"
-ENV_BASE_DIR = "SHABERRYTA_BASE_DIR"
+ENV_HOME = "SHABELITA_HOME"
+ENV_BASE_DIR = "SHABELITA_BASE_DIR"
 ENV_FILE_NAME = ".env"
 # .env の見本。読み込みの対象にならないよう、.env とは別の名前のままコピーする
 ENV_EXAMPLE_SUFFIX = ".example"
@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 class ResolvedHome:
     # データフォルダ
     home: Path
-    # 起動スクリプトのフォルダ(SHABERRYTA_BASE_DIR)。未設定なら None
+    # 起動スクリプトのフォルダ(SHABELITA_BASE_DIR)。未設定なら None
     base_dir: Path | None
     # 読み込んだ .env の値を、後勝ちでまとめたもの(OS の環境変数は含まない)
     dotenv: dict[str, str]
@@ -49,7 +49,7 @@ class ResolvedHome:
 def resolve_home(os_env: Mapping[str, str], user_data_dir: Path) -> ResolvedHome:
     """OS の環境変数と .env から、データフォルダと .env の値を決める。
 
-    user_data_dir は、SHABERRYTA_HOME が未設定のときに使う OS のユーザーデータフォルダ。
+    user_data_dir は、SHABELITA_HOME が未設定のときに使う OS のユーザーデータフォルダ。
     """
     base_values: dict[str, str] = {}
     base_dir = None

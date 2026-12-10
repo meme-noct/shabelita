@@ -7,7 +7,7 @@
   (data/ の場所は config.toml の [storage] data_dir で変えられた)
 
 起動したフォルダは利用者が自由に変えられて当てにならないため、
-起動スクリプトが設定する SHABERRYTA_BASE_DIR(起動スクリプトのフォルダ)を古い置き場所とみなす。
+起動スクリプトが設定する SHABELITA_BASE_DIR(起動スクリプトのフォルダ)を古い置き場所とみなす。
 
 元のファイルは消さずにコピーし、コピー先にすでにあるものは上書きしない。
 そのため移行済みかどうかの印を持たず、毎回の起動で同じ判定をしても結果は変わらない。
@@ -22,9 +22,9 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from shaberryta.home import ENV_BASE_DIR
-from shaberryta.paths import DataPaths
-from shaberryta.storage import atomic_write
+from shabelita.home import ENV_BASE_DIR
+from shabelita.paths import DataPaths
+from shabelita.storage import atomic_write
 
 LEGACY_CONFIG_FILE_NAME = "config.toml"
 LEGACY_DATA_DIR_NAME = "data"
@@ -35,7 +35,7 @@ LEGACY_PLUGIN_DIR_NAME = "plugins"
 
 _TABLE_HEADER = re.compile(r"^\s*\[\[?\s*([^\[\]]+?)\s*\]")
 _DATA_DIR_LINE = re.compile(r"^\s*data_dir\s*=")
-_DISABLED_NOTE = "# 移行時に無効にしました。データフォルダは SHABERRYTA_HOME で指定します\n"
+_DISABLED_NOTE = "# 移行時に無効にしました。データフォルダは SHABELITA_HOME で指定します\n"
 
 
 class MigrationError(Exception):

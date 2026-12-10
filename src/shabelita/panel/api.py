@@ -5,7 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from shaberryta.panel.core import Panel
+from shabelita.panel.core import Panel
 
 
 class PluginInfo(BaseModel):

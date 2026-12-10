@@ -10,7 +10,7 @@ from pathlib import Path
 
 import psutil
 
-from shaberryta.panel import Item, PluginContext
+from shabelita.panel import Item, PluginContext
 
 TITLE = "PC の状態"
 DEFAULT_INTERVAL = 5

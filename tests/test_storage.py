@@ -3,7 +3,7 @@
 import pytest
 import yaml
 
-from shaberryta.storage import atomic_write, dump_yaml, write_yaml
+from shabelita.storage import atomic_write, dump_yaml, write_yaml
 
 
 def test_yaml_is_human_readable():
@@ -30,7 +30,7 @@ def test_interrupted_write_keeps_previous_file(tmp_path, monkeypatch):
     def interrupted(src, dst):
         raise KeyboardInterrupt
 
-    monkeypatch.setattr("shaberryta.storage.os.replace", interrupted)
+    monkeypatch.setattr("shabelita.storage.os.replace", interrupted)
     with pytest.raises(KeyboardInterrupt):
         atomic_write(path, "新しい内容")
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from shaberryta.config import (
+from shabelita.config import (
     DEFAULT_ASSISTANT_FOLDER,
     DEFAULT_CHAT_MAX_TURNS,
     DEFAULT_CHAT_MODEL,
@@ -63,8 +63,8 @@ def test_allowed_hosts_are_read():
 
 def test_removed_data_dir_is_rejected():
     """廃止した保存先の指定が残っていたら、黙って無視せず起動前に知らせる。"""
-    with pytest.raises(ConfigError, match="SHABERRYTA_HOME"):
-        parse_config('[storage]\ndata_dir = "D:/shaberryta-data"\n')
+    with pytest.raises(ConfigError, match="SHABELITA_HOME"):
+        parse_config('[storage]\ndata_dir = "D:/shabelita-data"\n')
 
 
 def test_panel_config_is_read():
@@ -166,7 +166,7 @@ def test_runtime_defaults_listen_only_on_loopback():
 
 def test_runtime_env_from_env():
     """Docker 内などでは、待ち受けアドレスを環境変数で変えられる。"""
-    env = load_runtime_env({"SHABERRYTA_HOST": "0.0.0.0", "SHABERRYTA_PORT": "9000"})
+    env = load_runtime_env({"SHABELITA_HOST": "0.0.0.0", "SHABELITA_PORT": "9000"})
     assert env.listen_host == "0.0.0.0"
     assert env.listen_port == 9000
 
@@ -175,6 +175,12 @@ def test_removed_config_path_env_is_rejected():
     """廃止した設定ファイルの場所の指定が残っていたら、黙って無視せず起動前に知らせる。"""
     with pytest.raises(ConfigError, match="config/config.toml"):
         load_runtime_env({"SHABERRYTA_CONFIG": "a.toml"})
+
+
+def test_old_env_names_are_rejected_with_new_names():
+    """綴りを誤っていた旧名の環境変数は黙って無視せず、書き換え先の名前を添えて知らせる。"""
+    with pytest.raises(ConfigError, match="SHABERRYTA_HOST → SHABELITA_HOST"):
+        load_runtime_env({"SHABERRYTA_HOST": "0.0.0.0", "SHABELITA_PORT": "9000"})
 
 
 def test_api_key_from_env():
@@ -193,4 +199,4 @@ def test_empty_api_key_is_treated_as_missing():
 def test_invalid_port_is_rejected(port):
     """使えないポート番号は起動前に設定エラーとして知らせる。"""
     with pytest.raises(ConfigError):
-        load_runtime_env({"SHABERRYTA_PORT": port})
+        load_runtime_env({"SHABELITA_PORT": port})

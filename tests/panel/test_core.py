@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from shaberryta.panel.core import (
+from shabelita.panel.core import (
     FALLBACK_INTERVAL,
     MIN_INTERVAL,
     Item,
@@ -27,7 +27,7 @@ def write_plugin(plugin_dir, name, source):
 
 
 HELLO = """
-    from shaberryta.panel import Item
+    from shabelita.panel import Item
 
     TITLE = "あいさつ"
     DEFAULT_INTERVAL = 30
@@ -133,7 +133,7 @@ def test_plugin_using_dataclass_can_be_loaded(tmp_path):
         "with_dataclass",
         """
         from dataclasses import dataclass
-        from shaberryta.panel import Item
+        from shabelita.panel import Item
 
         @dataclass
         class Reading:

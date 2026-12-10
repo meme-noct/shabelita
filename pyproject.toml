@@ -1,5 +1,5 @@
 [project]
-name = "shaberryta"
+name = "shabelita"
 version = "0.1.0"
 description = "無機質なダッシュボードを装い、ボタン一つでうちの子キャラクターと会話できる Web アプリ"
 authors = [
@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [project.scripts]
-shaberryta = "shaberryta.__main__:main"
+shabelita = "shabelita.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.13.10,<0.14.0"]

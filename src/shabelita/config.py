@@ -11,7 +11,7 @@ from importlib import resources
 from pathlib import Path
 from typing import Any
 
-from shaberryta.storage import atomic_write
+from shabelita.storage import atomic_write
 
 # パッケージに同梱した設定ファイルの見本。初回起動時にデータフォルダへコピーする
 EXAMPLE_CONFIG_NAME = "config.example.toml"
@@ -27,8 +27,11 @@ DEFAULT_CHAT_MAX_TURNS = 100
 DEFAULT_LISTEN_HOST = "127.0.0.1"
 DEFAULT_LISTEN_PORT = 37283
 
-ENV_LISTEN_HOST = "SHABERRYTA_HOST"
-ENV_LISTEN_PORT = "SHABERRYTA_PORT"
+ENV_LISTEN_HOST = "SHABELITA_HOST"
+ENV_LISTEN_PORT = "SHABELITA_PORT"
+ENV_PREFIX = "SHABELITA_"
+# 綴りを誤っていた旧名の接頭辞(v0.2.0 まで)。旧名が残っていたら新しい名前を案内してエラーにする
+OLD_ENV_PREFIX = "SHABERRYTA_"
 # 廃止した環境変数。設定されていたらエラーにする
 ENV_REMOVED_CONFIG_PATH = "SHABERRYTA_CONFIG"
 ENV_OPENROUTER_API_KEY = "OPENROUTER_API_KEY"
@@ -100,7 +103,7 @@ def parse_config(text: str) -> Config:
     if "data_dir" in _table(data, "storage"):
         raise ConfigError(
             "[storage] data_dir は廃止しました。"
-            "データフォルダは環境変数 SHABERRYTA_HOME で指定してください"
+            "データフォルダは環境変数 SHABELITA_HOME で指定してください"
         )
 
     panel = _table(data, "panel")
@@ -183,7 +186,7 @@ def load_config(path: Path) -> Config:
 
 def example_config_text() -> str:
     """パッケージに同梱した設定ファイルの見本の内容。"""
-    return resources.files("shaberryta").joinpath(EXAMPLE_CONFIG_NAME).read_text(encoding="utf-8")
+    return resources.files("shabelita").joinpath(EXAMPLE_CONFIG_NAME).read_text(encoding="utf-8")
 
 
 def ensure_config_file(path: Path) -> bool:
@@ -201,6 +204,15 @@ def load_runtime_env(env: Mapping[str, str]) -> RuntimeEnv:
         raise ConfigError(
             f"{ENV_REMOVED_CONFIG_PATH} は廃止しました。"
             "設定ファイルはデータフォルダの config/config.toml に置いてください"
+        )
+    old_names = sorted(name for name in env if name.startswith(OLD_ENV_PREFIX))
+    if old_names:
+        renames = "、".join(
+            f"{name} → {ENV_PREFIX}{name.removeprefix(OLD_ENV_PREFIX)}" for name in old_names
+        )
+        raise ConfigError(
+            "環境変数の名前を変えました。"
+            f"OS の環境変数や .env の名前を書き換えてください: {renames}"
         )
     port_text = env.get(ENV_LISTEN_PORT, str(DEFAULT_LISTEN_PORT))
     try:

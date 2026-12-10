@@ -1,4 +1,4 @@
-"""起動処理。`uv run shaberryta` または `uv run python -m shaberryta` で起動する。"""
+"""起動処理。`uv run shabelita` または `uv run python -m shabelita` で起動する。"""
 
 import os
 import sys
@@ -7,20 +7,32 @@ from pathlib import Path
 import uvicorn
 from platformdirs import user_data_dir
 
-from shaberryta.app import create_app
-from shaberryta.assistant.chat import OpenRouterClient
-from shaberryta.assistant.definition import load_assistant_def
-from shaberryta.config import ConfigError, ensure_config_file, load_config, load_runtime_env
-from shaberryta.home import copy_env_example, resolve_home
-from shaberryta.migration.legacy_layout import MigrationError, v_0_2_migrate_legacy_layout
-from shaberryta.paths import DataPaths, assistant_search_dirs
+from shabelita.app import create_app
+from shabelita.assistant.chat import OpenRouterClient
+from shabelita.assistant.definition import load_assistant_def
+from shabelita.config import ConfigError, ensure_config_file, load_config, load_runtime_env
+from shabelita.home import copy_env_example, resolve_home
+from shabelita.migration.legacy_layout import MigrationError, v_0_2_migrate_legacy_layout
+from shabelita.migration.renamed_user_data_dir import (
+    OLD_APP_NAME,
+    v_0_3_migrate_renamed_user_data_dir,
+)
+from shabelita.paths import DataPaths, assistant_search_dirs
 
-APP_NAME = "shaberryta"
+APP_NAME = "shabelita"
 
 
 def main() -> None:
     try:
-        resolved = resolve_home(os.environ, Path(user_data_dir(APP_NAME, appauthor=False)))
+        app_user_dir = Path(user_data_dir(APP_NAME, appauthor=False))
+        # ユーザーデータフォルダの .env は HOME を決めるのに使うため、その前に移す。
+        # 直後の設定エラー(旧名の環境変数など)で止まっても伝わるよう、メッセージはすぐ出す
+        renamed = v_0_3_migrate_renamed_user_data_dir(
+            Path(user_data_dir(OLD_APP_NAME, appauthor=False)), app_user_dir
+        )
+        for message in renamed.messages:
+            print(message, flush=True)
+        resolved = resolve_home(os.environ, app_user_dir)
         # .env の値は秘密情報を含むため os.environ には入れず、必要な値だけを取り出して使う
         env = load_runtime_env(resolved.env)
         paths = DataPaths(

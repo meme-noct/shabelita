@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from shaberryta.config import ConfigError, is_valid_assistant_folder
+from shabelita.config import ConfigError, is_valid_assistant_folder
 
 ASSISTANT_FILE_NAME = "assistant.toml"
 PORTRAIT_DIR_NAME = "portraits"

@@ -5,7 +5,7 @@ from datetime import datetime
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from shaberryta.memos.store import Memo, MemoNotArchivedError, MemoNotFoundError, MemoStore
+from shabelita.memos.store import Memo, MemoNotArchivedError, MemoNotFoundError, MemoStore
 
 
 class MemoIn(BaseModel):

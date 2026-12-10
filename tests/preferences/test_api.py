@@ -4,8 +4,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from shaberryta.preferences.api import create_preferences_router
-from shaberryta.preferences.store import PreferencesStore
+from shabelita.preferences.api import create_preferences_router
+from shabelita.preferences.store import PreferencesStore
 
 
 @pytest.fixture

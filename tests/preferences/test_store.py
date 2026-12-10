@@ -3,7 +3,7 @@
 import pytest
 import yaml
 
-from shaberryta.preferences.store import Preferences, PreferencesStore, PreferencesStoreError
+from shabelita.preferences.store import Preferences, PreferencesStore, PreferencesStoreError
 
 
 @pytest.fixture

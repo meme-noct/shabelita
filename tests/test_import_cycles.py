@@ -4,9 +4,9 @@ import ast
 import re
 from pathlib import Path
 
-import shaberryta
+import shabelita
 
-PACKAGE_DIR = Path(shaberryta.__file__).parent
+PACKAGE_DIR = Path(shabelita.__file__).parent
 STATIC_DIR = PACKAGE_DIR / "static"
 
 # import 文 / export 文の from と、動的 import() の相対指定
@@ -106,7 +106,7 @@ def test_cycles_detects_loop():
 def test_python_modules_have_no_import_cycle():
     """Python のモジュール同士が循環して、読み込み順で壊れる構成にならないこと。"""
     graph = _python_graph()
-    assert "shaberryta.app" in graph
+    assert "shabelita.app" in graph
     assert _cycles(graph) == []
 
 

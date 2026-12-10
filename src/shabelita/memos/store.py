@@ -15,7 +15,7 @@ from typing import Any
 
 import yaml
 
-from shaberryta.storage import StoreError, new_id, now_local, to_datetime, write_yaml
+from shabelita.storage import StoreError, new_id, now_local, to_datetime, write_yaml
 
 
 class MemoStoreError(StoreError):

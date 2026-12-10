@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from shaberryta.assistant.definition import (
+from shabelita.assistant.definition import (
     AssistantDef,
     AssistantDefRepository,
     load_assistant_def,
 )
-from shaberryta.assistant.portrait import DEFAULT_EXPRESSION, find_portrait
-from shaberryta.config import DEFAULT_ASSISTANT_FOLDER, ConfigError
+from shabelita.assistant.portrait import DEFAULT_EXPRESSION, find_portrait
+from shabelita.config import DEFAULT_ASSISTANT_FOLDER, ConfigError
 
 REPO_ASSISTANTS_DIR = Path(__file__).parents[2] / "assistants"
 
